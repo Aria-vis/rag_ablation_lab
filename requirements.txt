@@ -1,0 +1,15 @@
+numpy
+pandas
+scipy
+scikit-learn
+sentence-transformers
+faiss-cpu
+rank_bm25
+datasets
+requests
+pyyaml
+tqdm
+matplotlib
+python-dotenv
+pytest
+ruff

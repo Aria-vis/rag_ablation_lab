@@ -1,0 +1,20 @@
+dataset_names:
+  - scifact
+  - nfcorpus
+  - hotpot_subset
+embedding_model_name: BAAI/bge-small-en-v1.5
+query_prefix: "Represent this sentence for searching relevant passages: "
+reranker_model_name: cross-encoder/ms-marco-MiniLM-L-6-v2
+llm_model_name: gemini-3.5-flash-lite
+llm_base_url: https://generativelanguage.googleapis.com/v1beta/openai
+top_k: 100
+candidate_count: 50
+rrf_k: 60
+num_query_variants: 4
+corpus_cap: null
+cluster_size: 10
+max_raptor_levels: 3
+bootstrap_samples: 1000
+random_seed: 42
+cache_dir: cache
+results_dir: results
