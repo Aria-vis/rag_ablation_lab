@@ -1,0 +1,143 @@
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+import yaml
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.data_loader import load_beir_dataset
+from src.metrics import ndcg_at_k, recall_at_k, reciprocal_rank_at_k
+from src.retriever_registry import RETRIEVER_BUILDERS
+
+
+def estimate_query_seconds(query_entry: dict) -> float:
+    wall_seconds = float(query_entry.get("wall_ms", 0.0)) / 1000.0
+    actual_llm = float(query_entry.get("actual_llm_seconds", 0.0))
+    original_llm = float(query_entry.get("original_llm_seconds", 0.0))
+    return (wall_seconds - actual_llm) + original_llm
+
+
+def score_raw_run(raw_path: Path, qrels: dict[str, dict[str, int]]) -> tuple[dict, list[dict]]:
+    payload = json.loads(raw_path.read_text(encoding="utf-8"))
+    retriever_name = payload["retriever_name"]
+    query_runs = payload["queries"]
+
+    missing_ids = [query_id for query_id in qrels if query_id not in query_runs]
+    if missing_ids:
+        raise ValueError(
+            f"{raw_path} is missing {len(missing_ids)} judged queries (first: {missing_ids[0]})"
+        )
+
+    per_query_rows: list[dict] = []
+    total_llm_calls = 0
+    total_fallbacks = 0
+    total_estimated_seconds = 0.0
+
+    for query_id, qrel_for_query in qrels.items():
+        entry = query_runs[query_id]
+        ranked_doc_ids = entry["ranked_doc_ids"]
+
+        per_query_rows.append(
+            {
+                "query_id": query_id,
+                "retriever_name": retriever_name,
+                "recall_at_10": recall_at_k(ranked_doc_ids, qrel_for_query, 10),
+                "recall_at_100": recall_at_k(ranked_doc_ids, qrel_for_query, 100),
+                "mrr_at_10": reciprocal_rank_at_k(ranked_doc_ids, qrel_for_query, 10),
+                "ndcg_at_10": ndcg_at_k(ranked_doc_ids, qrel_for_query, 10),
+            }
+        )
+        total_llm_calls += int(entry.get("llm_calls", 0))
+        total_fallbacks += int(entry.get("llm_fallbacks", 0))
+        total_estimated_seconds += estimate_query_seconds(entry)
+
+    query_count = len(per_query_rows)
+    fallback_rate = total_fallbacks / total_llm_calls if total_llm_calls > 0 else 0.0
+    summary_row = {
+        "retriever_name": retriever_name,
+        "recall_at_10": sum(row["recall_at_10"] for row in per_query_rows) / query_count,
+        "recall_at_100": sum(row["recall_at_100"] for row in per_query_rows) / query_count,
+        "mrr_at_10": sum(row["mrr_at_10"] for row in per_query_rows) / query_count,
+        "ndcg_at_10": sum(row["ndcg_at_10"] for row in per_query_rows) / query_count,
+        "avg_llm_calls": total_llm_calls / query_count,
+        "estimated_seconds_per_query": total_estimated_seconds / query_count,
+        "fallback_rate": fallback_rate,
+    }
+    return summary_row, per_query_rows
+
+
+def sort_key_for_retriever(retriever_name: str) -> tuple[int, str]:
+    order = list(RETRIEVER_BUILDERS.keys())
+    if retriever_name in order:
+        return (order.index(retriever_name), retriever_name)
+    return (len(order), retriever_name)
+
+
+def score_dataset(dataset_name: str, results_dir: Path) -> None:
+    raw_dir = results_dir / "raw"
+    tables_dir = results_dir / "tables"
+    tables_dir.mkdir(parents=True, exist_ok=True)
+
+    raw_files = sorted(raw_dir.glob(f"{dataset_name}__*.json"))
+    if not raw_files:
+        print(f"No raw runs found for {dataset_name} in {raw_dir}")
+        return
+
+    corpus, queries, qrels = load_beir_dataset(dataset_name, split="test")
+    extra_counts = (len(corpus), len(queries))
+    if not qrels:
+        raise ValueError(f"No qrels loaded for {dataset_name} {extra_counts}")
+
+    summary_rows: list[dict] = []
+    per_query_rows: list[dict] = []
+    for raw_path in raw_files:
+        summary_row, query_rows = score_raw_run(raw_path, qrels)
+        summary_rows.append(summary_row)
+        per_query_rows.extend(query_rows)
+
+    summary_rows.sort(key=lambda row: sort_key_for_retriever(row["retriever_name"]))
+    per_query_rows.sort(
+        key=lambda row: (sort_key_for_retriever(row["retriever_name"]), row["query_id"])
+    )
+
+    scores_df = pd.DataFrame(summary_rows)
+    per_query_df = pd.DataFrame(per_query_rows)
+
+    scores_path = tables_dir / f"{dataset_name}_scores.csv"
+    per_query_path = tables_dir / f"{dataset_name}_per_query.csv"
+    scores_df.to_csv(scores_path, index=False)
+    per_query_df.to_csv(per_query_path, index=False)
+
+    print(f"\nScores for {dataset_name} -> {scores_path}")
+    print(scores_df.to_string(index=False))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Score raw retrieval runs.")
+    parser.add_argument("--dataset_name", nargs="*", default=None)
+    parser.add_argument("--config_path", default="configs/default.yaml")
+    args = parser.parse_args()
+
+    config = yaml.safe_load(Path(args.config_path).read_text(encoding="utf-8"))
+    results_dir = Path(config.get("results_dir", "results"))
+    raw_dir = results_dir / "raw"
+
+    if args.dataset_name:
+        dataset_names = args.dataset_name
+    else:
+        found = {path.name.split("__", 1)[0] for path in raw_dir.glob("*__*.json")}
+        configured = [name for name in config.get("dataset_names", []) if name in found]
+        extras = sorted(found - set(configured))
+        dataset_names = configured + extras
+
+    for dataset_name in dataset_names:
+        score_dataset(dataset_name, results_dir)
+
+
+if __name__ == "__main__":
+    main()

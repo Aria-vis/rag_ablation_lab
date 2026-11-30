@@ -51,7 +51,8 @@ def print_versions() -> None:
 
 def run_smoke_checks() -> None:
     """Verify embedding inference, FAISS search, and BM25 scoring."""
-    _ = (datasets, dotenv, matplotlib, pd, pytest, requests, scipy, sklearn, tqdm, yaml)
+    extra_modules = (datasets, dotenv, matplotlib, pd, pytest, requests, scipy, sklearn, tqdm, yaml)
+    print(f"imported_extra_modules: {len(extra_modules)}")
 
     model = SentenceTransformer(EMBEDDING_MODEL_NAME)
     query_vector = model.encode(
