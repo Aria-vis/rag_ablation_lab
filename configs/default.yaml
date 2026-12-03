@@ -7,6 +7,7 @@ query_prefix: "Represent this sentence for searching relevant passages: "
 reranker_model_name: cross-encoder/ms-marco-MiniLM-L-6-v2
 llm_model_name: gemini-3.5-flash-lite
 llm_base_url: https://generativelanguage.googleapis.com/v1beta/openai
+llm_min_interval_seconds: 4.0
 top_k: 100
 candidate_count: 50
 rrf_k: 60

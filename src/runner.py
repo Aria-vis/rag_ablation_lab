@@ -4,24 +4,15 @@ from pathlib import Path
 
 from tqdm import tqdm
 
-
-def default_llm_stats() -> dict[str, float | int]:
-    return {
-        "llm_calls": 0,
-        "actual_llm_seconds": 0.0,
-        "original_llm_seconds": 0.0,
-        "prompt_tokens": 0,
-        "completion_tokens": 0,
-        "llm_fallbacks": 0,
-    }
+from src.llm_client import get_call_stats, reset_call_stats
 
 
 def run_retriever_on_queries(
     retrieve,
     queries: dict[str, str],
     top_k: int,
-    reset_stats_fn=None,
-    read_stats_fn=None,
+    reset_stats_fn=reset_call_stats,
+    read_stats_fn=get_call_stats,
     progress_label: str = "Queries",
 ) -> dict[str, dict]:
     """Run a retriever over all queries, timing each query after a warm-up call."""
@@ -42,7 +33,7 @@ def run_retriever_on_queries(
         hits = retrieve(query_text, top_k)[:top_k]
         wall_ms = (time.perf_counter() - start_time) * 1000.0
 
-        stats = read_stats_fn() if read_stats_fn is not None else default_llm_stats()
+        stats = read_stats_fn()
         query_runs[query_id] = {
             "ranked_doc_ids": [doc_id for doc_id, score in hits],
             "scores": [float(score) for doc_id, score in hits],
