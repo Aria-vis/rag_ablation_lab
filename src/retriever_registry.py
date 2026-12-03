@@ -1,10 +1,25 @@
 from src.retrievers.bm25 import build_bm25_retriever
 from src.retrievers.dense import build_dense_retriever
+from src.retrievers.hybrid import build_hybrid_rrf_retriever
+from src.retrievers.hyde import build_hyde_retriever
+from src.retrievers.multi_query import build_multi_query_retriever
+from src.retrievers.rag_fusion import build_rag_fusion_retriever
+from src.retrievers.reranker import (
+    build_dense_rerank_retriever,
+    build_hybrid_rerank_retriever,
+)
 
 RETRIEVER_BUILDERS = {
     "dense": build_dense_retriever,
     "bm25": build_bm25_retriever,
+    "hybrid_rrf": build_hybrid_rrf_retriever,
+    "dense_rerank": build_dense_rerank_retriever,
+    "hybrid_rerank": build_hybrid_rerank_retriever,
+    "multi_query": build_multi_query_retriever,
+    "rag_fusion": build_rag_fusion_retriever,
+    "hyde": build_hyde_retriever,
 }
+
 
 def get_retriever_builder(retriever_name: str):
     """Look up a retriever builder function by registered name."""
