@@ -22,6 +22,23 @@ def estimate_query_seconds(query_entry: dict) -> float:
     return (wall_seconds - actual_llm) + original_llm
 
 
+def score_single_query(
+    query_id: str,
+    entry: dict,
+    qrel_for_query: dict[str, int],
+    retriever_name: str,
+) -> dict:
+    ranked_doc_ids = entry["ranked_doc_ids"]
+    return {
+        "query_id": query_id,
+        "retriever_name": retriever_name,
+        "recall_at_10": recall_at_k(ranked_doc_ids, qrel_for_query, 10),
+        "recall_at_100": recall_at_k(ranked_doc_ids, qrel_for_query, 100),
+        "mrr_at_10": reciprocal_rank_at_k(ranked_doc_ids, qrel_for_query, 10),
+        "ndcg_at_10": ndcg_at_k(ranked_doc_ids, qrel_for_query, 10),
+    }
+
+
 def score_raw_run(raw_path: Path, qrels: dict[str, dict[str, int]]) -> tuple[dict, list[dict]]:
     payload = json.loads(raw_path.read_text(encoding="utf-8"))
     retriever_name = payload["retriever_name"]
@@ -40,18 +57,7 @@ def score_raw_run(raw_path: Path, qrels: dict[str, dict[str, int]]) -> tuple[dic
 
     for query_id, qrel_for_query in qrels.items():
         entry = query_runs[query_id]
-        ranked_doc_ids = entry["ranked_doc_ids"]
-
-        per_query_rows.append(
-            {
-                "query_id": query_id,
-                "retriever_name": retriever_name,
-                "recall_at_10": recall_at_k(ranked_doc_ids, qrel_for_query, 10),
-                "recall_at_100": recall_at_k(ranked_doc_ids, qrel_for_query, 100),
-                "mrr_at_10": reciprocal_rank_at_k(ranked_doc_ids, qrel_for_query, 10),
-                "ndcg_at_10": ndcg_at_k(ranked_doc_ids, qrel_for_query, 10),
-            }
-        )
+        per_query_rows.append(score_single_query(query_id, entry, qrel_for_query, retriever_name))
         total_llm_calls += int(entry.get("llm_calls", 0))
         total_fallbacks += int(entry.get("llm_fallbacks", 0))
         total_estimated_seconds += estimate_query_seconds(entry)
@@ -117,6 +123,31 @@ def score_dataset(dataset_name: str, results_dir: Path) -> None:
     print(scores_df.to_string(index=False))
 
 
+def write_all_scores(tables_dir: Path, configured_datasets: list[str]) -> Path:
+    score_files = sorted(tables_dir.glob("*_scores.csv"))
+    by_dataset: dict[str, Path] = {}
+    for path in score_files:
+        if path.name == "all_scores.csv":
+            continue
+        dataset_name = path.name.removesuffix("_scores.csv")
+        by_dataset[dataset_name] = path
+
+    ordered_datasets = [name for name in configured_datasets if name in by_dataset]
+    ordered_datasets.extend(sorted(set(by_dataset.keys()) - set(ordered_datasets)))
+
+    frames: list[pd.DataFrame] = []
+    for dataset_name in ordered_datasets:
+        df = pd.read_csv(by_dataset[dataset_name])
+        df.insert(0, "dataset_name", dataset_name)
+        frames.append(df)
+
+    combined_df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    all_scores_path = tables_dir / "all_scores.csv"
+    combined_df.to_csv(all_scores_path, index=False)
+    print(f"\nCombined scores ({len(combined_df)} rows) -> {all_scores_path}")
+    return all_scores_path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Score raw retrieval runs.")
     parser.add_argument("--dataset_name", nargs="*", default=None)
@@ -126,17 +157,20 @@ def main() -> None:
     config = yaml.safe_load(Path(args.config_path).read_text(encoding="utf-8"))
     results_dir = Path(config.get("results_dir", "results"))
     raw_dir = results_dir / "raw"
+    configured_datasets = list(config.get("dataset_names", []))
 
     if args.dataset_name:
         dataset_names = args.dataset_name
     else:
         found = {path.name.split("__", 1)[0] for path in raw_dir.glob("*__*.json")}
-        configured = [name for name in config.get("dataset_names", []) if name in found]
+        configured = [name for name in configured_datasets if name in found]
         extras = sorted(found - set(configured))
         dataset_names = configured + extras
 
     for dataset_name in dataset_names:
         score_dataset(dataset_name, results_dir)
+
+    write_all_scores(results_dir / "tables", configured_datasets)
 
 
 if __name__ == "__main__":
