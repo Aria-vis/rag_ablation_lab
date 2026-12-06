@@ -10,7 +10,7 @@ from src.prompts import (
 
 PREFIX_PATTERN = re.compile(r"^\s*(?:[-*•+]+|\(?\d+\s*[.):\-])\s*")
 LABEL_PATTERN = re.compile(
-    r"^(?:general question|sub-question\s*\d*|question|rewrite\s*\d*)\s*:\s*",
+    r"^(?:general question|step[- ]?back question|sub[- ]?question\s*\d*|question|rewrite\s*\d*)\s*:\s*",
     re.IGNORECASE,
 )
 PREAMBLE_PATTERN = re.compile(

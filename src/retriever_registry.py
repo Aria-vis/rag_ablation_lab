@@ -1,4 +1,5 @@
 from src.retrievers.bm25 import build_bm25_retriever
+from src.retrievers.decomposition import build_decomposition_retriever
 from src.retrievers.dense import build_dense_retriever
 from src.retrievers.hybrid import build_hybrid_rrf_retriever
 from src.retrievers.hyde import build_hyde_retriever
@@ -8,6 +9,7 @@ from src.retrievers.reranker import (
     build_dense_rerank_retriever,
     build_hybrid_rerank_retriever,
 )
+from src.retrievers.step_back import build_step_back_retriever
 
 RETRIEVER_BUILDERS = {
     "dense": build_dense_retriever,
@@ -18,6 +20,8 @@ RETRIEVER_BUILDERS = {
     "multi_query": build_multi_query_retriever,
     "rag_fusion": build_rag_fusion_retriever,
     "hyde": build_hyde_retriever,
+    "step_back": build_step_back_retriever,
+    "decomposition": build_decomposition_retriever,
 }
 
 
