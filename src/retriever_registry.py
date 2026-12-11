@@ -5,6 +5,7 @@ from src.retrievers.hybrid import build_hybrid_rrf_retriever
 from src.retrievers.hyde import build_hyde_retriever
 from src.retrievers.multi_query import build_multi_query_retriever
 from src.retrievers.rag_fusion import build_rag_fusion_retriever
+from src.retrievers.raptor import build_raptor_retriever
 from src.retrievers.reranker import (
     build_dense_rerank_retriever,
     build_hybrid_rerank_retriever,
@@ -22,6 +23,7 @@ RETRIEVER_BUILDERS = {
     "hyde": build_hyde_retriever,
     "step_back": build_step_back_retriever,
     "decomposition": build_decomposition_retriever,
+    "raptor": build_raptor_retriever,
 }
 
 
