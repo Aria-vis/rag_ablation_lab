@@ -11,7 +11,12 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.data_loader import load_beir_dataset
-from src.metrics import ndcg_at_k, recall_at_k, reciprocal_rank_at_k
+from src.metrics import (
+    all_gold_recall_at_k,
+    ndcg_at_k,
+    recall_at_k,
+    reciprocal_rank_at_k,
+)
 from src.retriever_registry import RETRIEVER_BUILDERS
 
 
@@ -27,9 +32,10 @@ def score_single_query(
     entry: dict,
     qrel_for_query: dict[str, int],
     retriever_name: str,
+    question_types: dict[str, str] | None = None,
 ) -> dict:
     ranked_doc_ids = entry["ranked_doc_ids"]
-    return {
+    row: dict = {
         "query_id": query_id,
         "retriever_name": retriever_name,
         "recall_at_10": recall_at_k(ranked_doc_ids, qrel_for_query, 10),
@@ -37,9 +43,18 @@ def score_single_query(
         "mrr_at_10": reciprocal_rank_at_k(ranked_doc_ids, qrel_for_query, 10),
         "ndcg_at_10": ndcg_at_k(ranked_doc_ids, qrel_for_query, 10),
     }
+    if question_types is not None:
+        row["all_gold_recall_at_10"] = all_gold_recall_at_k(ranked_doc_ids, qrel_for_query, 10)
+        row["all_gold_recall_at_100"] = all_gold_recall_at_k(ranked_doc_ids, qrel_for_query, 100)
+        row["question_type"] = question_types.get(query_id, "unknown")
+    return row
 
 
-def score_raw_run(raw_path: Path, qrels: dict[str, dict[str, int]]) -> tuple[dict, list[dict]]:
+def score_raw_run(
+    raw_path: Path,
+    qrels: dict[str, dict[str, int]],
+    question_types: dict[str, str] | None = None,
+) -> tuple[dict, list[dict]]:
     payload = json.loads(raw_path.read_text(encoding="utf-8"))
     retriever_name = payload["retriever_name"]
     query_runs = payload["queries"]
@@ -57,14 +72,16 @@ def score_raw_run(raw_path: Path, qrels: dict[str, dict[str, int]]) -> tuple[dic
 
     for query_id, qrel_for_query in qrels.items():
         entry = query_runs[query_id]
-        per_query_rows.append(score_single_query(query_id, entry, qrel_for_query, retriever_name))
+        per_query_rows.append(
+            score_single_query(query_id, entry, qrel_for_query, retriever_name, question_types)
+        )
         total_llm_calls += int(entry.get("llm_calls", 0))
         total_fallbacks += int(entry.get("llm_fallbacks", 0))
         total_estimated_seconds += estimate_query_seconds(entry)
 
     query_count = len(per_query_rows)
     fallback_rate = total_fallbacks / total_llm_calls if total_llm_calls > 0 else 0.0
-    summary_row = {
+    summary_row: dict = {
         "retriever_name": retriever_name,
         "recall_at_10": sum(row["recall_at_10"] for row in per_query_rows) / query_count,
         "recall_at_100": sum(row["recall_at_100"] for row in per_query_rows) / query_count,
@@ -74,6 +91,13 @@ def score_raw_run(raw_path: Path, qrels: dict[str, dict[str, int]]) -> tuple[dic
         "estimated_seconds_per_query": total_estimated_seconds / query_count,
         "fallback_rate": fallback_rate,
     }
+    if question_types is not None:
+        summary_row["all_gold_recall_at_10"] = (
+            sum(row["all_gold_recall_at_10"] for row in per_query_rows) / query_count
+        )
+        summary_row["all_gold_recall_at_100"] = (
+            sum(row["all_gold_recall_at_100"] for row in per_query_rows) / query_count
+        )
     return summary_row, per_query_rows
 
 
@@ -84,7 +108,7 @@ def sort_key_for_retriever(retriever_name: str) -> tuple[int, str]:
     return (len(order), retriever_name)
 
 
-def score_dataset(dataset_name: str, results_dir: Path) -> None:
+def score_dataset(dataset_name: str, results_dir: Path, data_dir: Path = Path("data")) -> None:
     raw_dir = results_dir / "raw"
     tables_dir = results_dir / "tables"
     tables_dir.mkdir(parents=True, exist_ok=True)
@@ -99,10 +123,17 @@ def score_dataset(dataset_name: str, results_dir: Path) -> None:
     if not qrels:
         raise ValueError(f"No qrels loaded for {dataset_name} {extra_counts}")
 
+    question_types_path = data_dir / dataset_name / "question_types.json"
+    question_types = (
+        json.loads(question_types_path.read_text(encoding="utf-8"))
+        if question_types_path.exists()
+        else None
+    )
+
     summary_rows: list[dict] = []
     per_query_rows: list[dict] = []
     for raw_path in raw_files:
-        summary_row, query_rows = score_raw_run(raw_path, qrels)
+        summary_row, query_rows = score_raw_run(raw_path, qrels, question_types)
         summary_rows.append(summary_row)
         per_query_rows.extend(query_rows)
 

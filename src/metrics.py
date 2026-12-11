@@ -27,6 +27,18 @@ def recall_at_k(
     return hits / len(relevant)
 
 
+def all_gold_recall_at_k(
+    ranked_doc_ids: list[str], relevant_doc_ids: set[str] | dict[str, int], k: int
+) -> float:
+    """Return 1.0 only when every relevant document appears in the top k."""
+    relevant = to_relevant_set(relevant_doc_ids)
+    if k <= 0 or not relevant:
+        return 0.0
+
+    top_doc_ids = set(ranked_doc_ids[:k])
+    return 1.0 if relevant.issubset(top_doc_ids) else 0.0
+
+
 def reciprocal_rank_at_k(
     ranked_doc_ids: list[str], relevant_doc_ids: set[str] | dict[str, int], k: int
 ) -> float:

@@ -8,7 +8,12 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.metrics import ndcg_at_k, recall_at_k, reciprocal_rank_at_k
+from src.metrics import (
+    all_gold_recall_at_k,
+    ndcg_at_k,
+    recall_at_k,
+    reciprocal_rank_at_k,
+)
 
 
 def test_perfect_ranking() -> None:
@@ -85,3 +90,16 @@ def test_empty_and_zero_cutoff_cases() -> None:
     assert recall_at_k([], {"d1"}, k=10) == pytest.approx(0.0)
     assert reciprocal_rank_at_k(["d1"], set(), k=10) == pytest.approx(0.0)
     assert ndcg_at_k(["d1"], {"d1": 1}, k=0) == pytest.approx(0.0)
+    assert all_gold_recall_at_k(["d1"], {"d1"}, k=0) == pytest.approx(0.0)
+    assert all_gold_recall_at_k(["d1"], set(), k=10) == pytest.approx(0.0)
+
+
+def test_all_gold_recall_at_k_requires_every_relevant_doc() -> None:
+    ranked = ["d1", "d2", "d3", "d4"]
+    gold = {"d1", "d3"}
+
+    assert all_gold_recall_at_k(ranked, gold, k=2) == pytest.approx(0.0)
+    assert recall_at_k(ranked, gold, k=2) == pytest.approx(0.5)
+    assert all_gold_recall_at_k(ranked, gold, k=3) == pytest.approx(1.0)
+    assert all_gold_recall_at_k(ranked, {"d1": 1, "d4": 1}, k=3) == pytest.approx(0.0)
+    assert all_gold_recall_at_k(ranked, {"d1": 1, "d4": 1}, k=4) == pytest.approx(1.0)
