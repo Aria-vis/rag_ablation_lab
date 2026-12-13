@@ -13,7 +13,6 @@ top_k: 100
 candidate_count: 50
 rrf_k: 60
 num_query_variants: 4
-corpus_cap: null
 cluster_size: 10
 max_raptor_levels: 3
 bootstrap_samples: 1000

@@ -40,7 +40,6 @@ PACKAGE_NAMES = [
 
 
 def print_versions() -> None:
-    """Print Python and installed dependency versions."""
     print(f"python: {platform.python_version()}")
     for package_name in PACKAGE_NAMES:
         version = importlib.metadata.version(package_name)
@@ -50,7 +49,6 @@ def print_versions() -> None:
 
 
 def run_smoke_checks() -> None:
-    """Verify embedding inference, FAISS search, and BM25 scoring."""
     extra_modules = (datasets, dotenv, matplotlib, pd, pytest, requests, scipy, sklearn, tqdm, yaml)
     print(f"imported_extra_modules: {len(extra_modules)}")
 

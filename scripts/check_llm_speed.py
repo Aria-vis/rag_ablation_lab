@@ -59,12 +59,7 @@ def build_cost_table(
         ]
         if include_indexing:
             raptor_calls = estimate_raptor_calls(doc_count, cluster_size)
-            techniques.extend(
-                [
-                    ("summary_index", doc_count),
-                    ("raptor", raptor_calls),
-                ]
-            )
+            techniques.append(("raptor", raptor_calls))
         for technique, calls in techniques:
             rows.append(
                 {
@@ -77,55 +72,54 @@ def build_cost_table(
     return pd.DataFrame(rows)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Benchmark 20 uncached LLM prompts.")
-    parser.add_argument("--config_path", default="configs/default.yaml")
-    parser.add_argument("--num_prompts", type=int, default=20)
-    args = parser.parse_args()
-
-    config = yaml.safe_load(Path(args.config_path).read_text(encoding="utf-8"))
-    prompts = SAMPLE_PROMPTS[: args.num_prompts]
-
+def run_speed_probes(prompts: list[str], config: dict) -> tuple[int, int, float]:
     success_count = 0
     fallback_count = 0
-    total_api_seconds = 0.0
     total_wall_seconds = 0.0
-
     for index, prompt in enumerate(prompts, start=1):
         reset_call_stats()
         start_time = time.perf_counter()
         response = generate_text(prompt, config, use_cache=False)
         wall_seconds = time.perf_counter() - start_time
         stats = get_call_stats()
-
         total_wall_seconds += wall_seconds
         if response is not None:
             success_count += 1
             api_seconds = float(stats["original_llm_seconds"])
-            total_api_seconds += api_seconds
             print(
                 f"[{index}/{len(prompts)}] ok | api={api_seconds:.2f}s | wall={wall_seconds:.2f}s"
             )
         else:
             fallback_count += 1
             print(f"[{index}/{len(prompts)}] failed | wall={wall_seconds:.2f}s")
+    return success_count, fallback_count, total_wall_seconds
 
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Benchmark uncached LLM prompt latency.")
+    parser.add_argument("--config_path", default="configs/default.yaml")
+    parser.add_argument("--num_prompts", type=int, default=20)
+    args = parser.parse_args()
+
+    config = yaml.safe_load(Path(args.config_path).read_text(encoding="utf-8"))
+    prompts = SAMPLE_PROMPTS[: args.num_prompts]
+    success_count, fallback_count, total_wall_seconds = run_speed_probes(prompts, config)
     if success_count == 0:
         print("All speed-check prompts failed. Check .env key, model name, and rate limits.")
         sys.exit(1)
 
-    avg_api_seconds = total_api_seconds / success_count
     avg_wall_seconds = total_wall_seconds / len(prompts)
     print(
         f"\nCompleted {success_count}/{len(prompts)} prompts (fallbacks={fallback_count}). "
-        f"avg_api_seconds={avg_api_seconds:.3f}s | avg_wall_seconds={avg_wall_seconds:.3f}s"
+        f"avg_wall_seconds={avg_wall_seconds:.3f}s"
     )
 
     dataset_sizes: list[tuple[str, int, int, bool]] = []
     for dataset_name in ("scifact", "nfcorpus"):
         corpus, queries, qrels = load_beir_dataset(dataset_name, split="test")
         dataset_sizes.append((dataset_name, len(queries) or len(qrels), len(corpus), True))
-    dataset_sizes.append(("hotpot_subset (Day 4)", 1000, 0, False))
+    hotpot_queries = int(config.get("hotpot_sample_size", 300))
+    dataset_sizes.append(("hotpot_subset", hotpot_queries, 0, False))
 
     cluster_size = int(config.get("cluster_size", 10))
     table = build_cost_table(avg_wall_seconds, dataset_sizes, cluster_size)

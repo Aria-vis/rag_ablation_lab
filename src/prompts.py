@@ -21,11 +21,6 @@ DECOMPOSITION_PROMPT = """Break the question below into 2 to 4 smaller sub-quest
 
 Question: {query_text}"""
 
-DOC_SUMMARY_PROMPT = """Summarize the document below in 2 to 3 sentences. Keep the key terms, names and numbers a reader would search for.
-
-Document:
-{doc_text}"""
-
 RAPTOR_CLUSTER_SUMMARY_PROMPT = """Write a summary of the texts below that covers their main topics and the key terms they share. Keep it under 150 words.
 
 Texts:

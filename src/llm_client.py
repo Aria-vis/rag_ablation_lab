@@ -219,6 +219,42 @@ def call_openai_endpoint(
     raise requests.RequestException(last_error)
 
 
+def record_call_timing_stats(
+    actual_seconds: float,
+    generation_seconds: float,
+    prompt_tokens: int,
+    completion_tokens: int,
+) -> None:
+    CALL_STATS["actual_llm_seconds"] = float(CALL_STATS["actual_llm_seconds"]) + actual_seconds
+    CALL_STATS["original_llm_seconds"] = float(CALL_STATS["original_llm_seconds"]) + float(
+        generation_seconds
+    )
+    CALL_STATS["prompt_tokens"] = int(CALL_STATS["prompt_tokens"]) + int(prompt_tokens)
+    CALL_STATS["completion_tokens"] = int(CALL_STATS["completion_tokens"]) + int(completion_tokens)
+
+
+def call_configured_endpoint(
+    base_url: str,
+    model_name: str,
+    prompt: str,
+    seed: int,
+    timeout_seconds: float,
+    min_interval_seconds: float,
+    reasoning_effort: str,
+) -> tuple[str, float, int, int]:
+    if is_ollama_native_url(base_url):
+        return call_ollama_endpoint(base_url, model_name, prompt, seed, timeout_seconds)
+    return call_openai_endpoint(
+        base_url,
+        model_name,
+        prompt,
+        seed,
+        timeout_seconds,
+        min_interval_seconds=min_interval_seconds,
+        reasoning_effort=reasoning_effort,
+    )
+
+
 def generate_text(prompt: str, config: dict, use_cache: bool = True) -> str | None:
     """Call the configured LLM endpoint with caching, temperature 0, and stat tracking."""
     global CONSECUTIVE_FAILURES
@@ -227,52 +263,36 @@ def generate_text(prompt: str, config: dict, use_cache: bool = True) -> str | No
     model_name = str(config["llm_model_name"])
     base_url = str(config["llm_base_url"]).rstrip("/")
     seed = int(config.get("random_seed", 42))
-    timeout_seconds = float(config.get("llm_timeout_seconds", 45.0))
-    min_interval_seconds = float(config.get("llm_min_interval_seconds", 0.0))
     reasoning_effort = str(config.get("llm_reasoning_effort") or "").strip()
-    max_consecutive_failures = int(config.get("llm_max_consecutive_failures", 5))
-
     settings: dict = {"temperature": 0, "seed": seed}
     if reasoning_effort:
         settings["reasoning_effort"] = reasoning_effort
 
     cache_path = Path(config.get("cache_dir", "cache")) / "llm_cache.sqlite"
     cache_key = make_cache_key(model_name, prompt, settings)
-
     call_start = time.perf_counter()
+
     if use_cache:
         cached = get_cached_response(cache_path, cache_key)
         if cached is not None:
-            actual_seconds = time.perf_counter() - call_start
-            CALL_STATS["actual_llm_seconds"] = (
-                float(CALL_STATS["actual_llm_seconds"]) + actual_seconds
-            )
-            CALL_STATS["original_llm_seconds"] = float(CALL_STATS["original_llm_seconds"]) + float(
-                cached["generation_seconds"]
-            )
-            CALL_STATS["prompt_tokens"] = int(CALL_STATS["prompt_tokens"]) + int(
-                cached["prompt_tokens"]
-            )
-            CALL_STATS["completion_tokens"] = int(CALL_STATS["completion_tokens"]) + int(
-                cached["completion_tokens"]
+            record_call_timing_stats(
+                time.perf_counter() - call_start,
+                float(cached["generation_seconds"]),
+                int(cached["prompt_tokens"]),
+                int(cached["completion_tokens"]),
             )
             return cached["response_text"]
 
     try:
-        if is_ollama_native_url(base_url):
-            text, generation_seconds, prompt_tokens, completion_tokens = call_ollama_endpoint(
-                base_url, model_name, prompt, seed, timeout_seconds
-            )
-        else:
-            text, generation_seconds, prompt_tokens, completion_tokens = call_openai_endpoint(
-                base_url,
-                model_name,
-                prompt,
-                seed,
-                timeout_seconds,
-                min_interval_seconds=min_interval_seconds,
-                reasoning_effort=reasoning_effort,
-            )
+        text, generation_seconds, prompt_tokens, completion_tokens = call_configured_endpoint(
+            base_url,
+            model_name,
+            prompt,
+            seed,
+            float(config.get("llm_timeout_seconds", 45.0)),
+            float(config.get("llm_min_interval_seconds", 0.0)),
+            reasoning_effort,
+        )
         if not text:
             raise ValueError("LLM returned empty text.")
         CONSECUTIVE_FAILURES = 0
@@ -283,7 +303,8 @@ def generate_text(prompt: str, config: dict, use_cache: bool = True) -> str | No
             time.perf_counter() - call_start
         )
         CALL_STATS["llm_fallbacks"] = int(CALL_STATS["llm_fallbacks"]) + 1
-        if CONSECUTIVE_FAILURES >= max_consecutive_failures:
+        max_failures = int(config.get("llm_max_consecutive_failures", 5))
+        if CONSECUTIVE_FAILURES >= max_failures:
             raise RuntimeError(
                 f"Stopping after {CONSECUTIVE_FAILURES} consecutive LLM failures: {exc}"
             ) from exc
@@ -302,11 +323,5 @@ def generate_text(prompt: str, config: dict, use_cache: bool = True) -> str | No
             prompt_tokens,
             completion_tokens,
         )
-
-    CALL_STATS["actual_llm_seconds"] = float(CALL_STATS["actual_llm_seconds"]) + actual_seconds
-    CALL_STATS["original_llm_seconds"] = float(CALL_STATS["original_llm_seconds"]) + float(
-        generation_seconds
-    )
-    CALL_STATS["prompt_tokens"] = int(CALL_STATS["prompt_tokens"]) + prompt_tokens
-    CALL_STATS["completion_tokens"] = int(CALL_STATS["completion_tokens"]) + completion_tokens
+    record_call_timing_stats(actual_seconds, generation_seconds, prompt_tokens, completion_tokens)
     return text
