@@ -1,0 +1,89 @@
+dataset_name,slice_group,slice_label,slice_detail,num_queries,small_slice,retriever_name,ndcg_at_10
+nfcorpus,query_length,short,<= 1 tokens,101,False,dense,0.35647865969945874
+nfcorpus,query_length,short,<= 1 tokens,101,False,bm25,0.36677417456848654
+nfcorpus,query_length,short,<= 1 tokens,101,False,hybrid_rrf,0.3797319871726032
+nfcorpus,query_length,short,<= 1 tokens,101,False,dense_rerank,0.37304294913447805
+nfcorpus,query_length,short,<= 1 tokens,101,False,hybrid_rerank,0.38594373702013224
+nfcorpus,query_length,short,<= 1 tokens,101,False,multi_query,0.3805985125118323
+nfcorpus,query_length,short,<= 1 tokens,101,False,rag_fusion,0.34156688094897786
+nfcorpus,query_length,short,<= 1 tokens,101,False,hyde,0.35422654539971565
+nfcorpus,query_length,short,<= 1 tokens,101,False,step_back,0.35353730192757465
+nfcorpus,query_length,short,<= 1 tokens,101,False,decomposition,0.3584707976989207
+nfcorpus,query_length,short,<= 1 tokens,101,False,raptor,0.3550956632128299
+nfcorpus,query_length,medium,2-4 tokens,123,False,dense,0.3185358947445975
+nfcorpus,query_length,medium,2-4 tokens,123,False,bm25,0.2823054221790261
+nfcorpus,query_length,medium,2-4 tokens,123,False,hybrid_rrf,0.3184317403321361
+nfcorpus,query_length,medium,2-4 tokens,123,False,dense_rerank,0.32673556471590964
+nfcorpus,query_length,medium,2-4 tokens,123,False,hybrid_rerank,0.3299111152782777
+nfcorpus,query_length,medium,2-4 tokens,123,False,multi_query,0.3061259206819988
+nfcorpus,query_length,medium,2-4 tokens,123,False,rag_fusion,0.3073729915561565
+nfcorpus,query_length,medium,2-4 tokens,123,False,hyde,0.31973157474930725
+nfcorpus,query_length,medium,2-4 tokens,123,False,step_back,0.3149644441304756
+nfcorpus,query_length,medium,2-4 tokens,123,False,decomposition,0.33064868333179953
+nfcorpus,query_length,medium,2-4 tokens,123,False,raptor,0.3205233999432378
+nfcorpus,query_length,long,>= 5 tokens,99,False,dense,0.3596820826109367
+nfcorpus,query_length,long,>= 5 tokens,99,False,bm25,0.2755689828594378
+nfcorpus,query_length,long,>= 5 tokens,99,False,hybrid_rrf,0.33731264163899016
+nfcorpus,query_length,long,>= 5 tokens,99,False,dense_rerank,0.3509132181219756
+nfcorpus,query_length,long,>= 5 tokens,99,False,hybrid_rerank,0.35742470397913817
+nfcorpus,query_length,long,>= 5 tokens,99,False,multi_query,0.36294959863099346
+nfcorpus,query_length,long,>= 5 tokens,99,False,rag_fusion,0.35950591685898853
+nfcorpus,query_length,long,>= 5 tokens,99,False,hyde,0.39749227583398583
+nfcorpus,query_length,long,>= 5 tokens,99,False,step_back,0.3546581725592504
+nfcorpus,query_length,long,>= 5 tokens,99,False,decomposition,0.3680413895246032
+nfcorpus,query_length,long,>= 5 tokens,99,False,raptor,0.36993250267195293
+nfcorpus,lexical_overlap,low,<= 0.444,94,False,dense,0.10206641492217645
+nfcorpus,lexical_overlap,low,<= 0.444,94,False,bm25,0.03737916058076772
+nfcorpus,lexical_overlap,low,<= 0.444,94,False,hybrid_rrf,0.06592772477680792
+nfcorpus,lexical_overlap,low,<= 0.444,94,False,dense_rerank,0.09260593699648577
+nfcorpus,lexical_overlap,low,<= 0.444,94,False,hybrid_rerank,0.08084005508823014
+nfcorpus,lexical_overlap,low,<= 0.444,94,False,multi_query,0.11934382319423137
+nfcorpus,lexical_overlap,low,<= 0.444,94,False,rag_fusion,0.1221770381641324
+nfcorpus,lexical_overlap,low,<= 0.444,94,False,hyde,0.12877532525201277
+nfcorpus,lexical_overlap,low,<= 0.444,94,False,step_back,0.10322502005342439
+nfcorpus,lexical_overlap,low,<= 0.444,94,False,decomposition,0.10728449310614074
+nfcorpus,lexical_overlap,low,<= 0.444,94,False,raptor,0.09472415294987031
+nfcorpus,lexical_overlap,medium,"(0.444, 0.857]",106,False,dense,0.33352422484148236
+nfcorpus,lexical_overlap,medium,"(0.444, 0.857]",106,False,bm25,0.26903469903966865
+nfcorpus,lexical_overlap,medium,"(0.444, 0.857]",106,False,hybrid_rrf,0.3283539717746002
+nfcorpus,lexical_overlap,medium,"(0.444, 0.857]",106,False,dense_rerank,0.3262735246848255
+nfcorpus,lexical_overlap,medium,"(0.444, 0.857]",106,False,hybrid_rerank,0.3421985809804026
+nfcorpus,lexical_overlap,medium,"(0.444, 0.857]",106,False,multi_query,0.3240418783329085
+nfcorpus,lexical_overlap,medium,"(0.444, 0.857]",106,False,rag_fusion,0.3260045123737395
+nfcorpus,lexical_overlap,medium,"(0.444, 0.857]",106,False,hyde,0.3707531700587435
+nfcorpus,lexical_overlap,medium,"(0.444, 0.857]",106,False,step_back,0.3260522751627743
+nfcorpus,lexical_overlap,medium,"(0.444, 0.857]",106,False,decomposition,0.3517315702354187
+nfcorpus,lexical_overlap,medium,"(0.444, 0.857]",106,False,raptor,0.35015702479914884
+nfcorpus,lexical_overlap,high,> 0.857,123,False,dense,0.5353250002100148
+nfcorpus,lexical_overlap,high,> 0.857,123,False,bm25,0.5448599078839403
+nfcorpus,lexical_overlap,high,> 0.857,123,False,hybrid_rrf,0.5683842207351067
+nfcorpus,lexical_overlap,high,> 0.857,123,False,dense_rerank,0.5635469042475902
+nfcorpus,lexical_overlap,high,> 0.857,123,False,hybrid_rerank,0.5778245166665031
+nfcorpus,lexical_overlap,high,> 0.857,123,False,multi_query,0.5403186161666929
+nfcorpus,lexical_overlap,high,> 0.857,123,False,rag_fusion,0.5028869821727565
+nfcorpus,lexical_overlap,high,> 0.857,123,False,hyde,0.5126088088388996
+nfcorpus,lexical_overlap,high,> 0.857,123,False,step_back,0.5308484565351493
+nfcorpus,lexical_overlap,high,> 0.857,123,False,decomposition,0.536123149458589
+nfcorpus,lexical_overlap,high,> 0.857,123,False,raptor,0.5357044141141449
+nfcorpus,num_relevant_docs,one,1 relevant doc,23,True,dense,0.26656216319875903
+nfcorpus,num_relevant_docs,one,1 relevant doc,23,True,bm25,0.273957825898434
+nfcorpus,num_relevant_docs,one,1 relevant doc,23,True,hybrid_rrf,0.31004042406832427
+nfcorpus,num_relevant_docs,one,1 relevant doc,23,True,dense_rerank,0.32608695652173914
+nfcorpus,num_relevant_docs,one,1 relevant doc,23,True,hybrid_rerank,0.30434782608695654
+nfcorpus,num_relevant_docs,one,1 relevant doc,23,True,multi_query,0.2994283829232409
+nfcorpus,num_relevant_docs,one,1 relevant doc,23,True,rag_fusion,0.27303165059524
+nfcorpus,num_relevant_docs,one,1 relevant doc,23,True,hyde,0.2990928555196863
+nfcorpus,num_relevant_docs,one,1 relevant doc,23,True,step_back,0.27225476118012676
+nfcorpus,num_relevant_docs,one,1 relevant doc,23,True,decomposition,0.29508190196440937
+nfcorpus,num_relevant_docs,one,1 relevant doc,23,True,raptor,0.24482303276397643
+nfcorpus,num_relevant_docs,more_than_one,>1 relevant docs,300,False,dense,0.34887285369380694
+nfcorpus,num_relevant_docs,more_than_one,>1 relevant docs,300,False,bm25,0.30916019288952573
+nfcorpus,num_relevant_docs,more_than_one,>1 relevant docs,300,False,hybrid_rrf,0.3459435217799141
+nfcorpus,num_relevant_docs,more_than_one,>1 relevant docs,300,False,dense_rerank,0.35035406972238253
+nfcorpus,num_relevant_docs,more_than_one,>1 relevant docs,300,False,hybrid_rerank,0.3598147677073206
+nfcorpus,num_relevant_docs,more_than_one,>1 relevant docs,300,False,multi_query,0.3504636515493824
+nfcorpus,num_relevant_docs,more_than_one,>1 relevant docs,300,False,rag_fusion,0.33872163580867787
+nfcorpus,num_relevant_docs,more_than_one,>1 relevant docs,300,False,hyde,0.3585882147004929
+nfcorpus,num_relevant_docs,more_than_one,>1 relevant docs,300,False,step_back,0.3443239789965214
+nfcorpus,num_relevant_docs,more_than_one,>1 relevant docs,300,False,decomposition,0.35508184145052213
+nfcorpus,num_relevant_docs,more_than_one,>1 relevant docs,300,False,raptor,0.35427142729488653

@@ -1,0 +1,82 @@
+dataset_name,slice_group,slice_label,slice_detail,num_queries,small_slice,retriever_name,ndcg_at_10
+hotpot_subset,query_length,short,<= 13 tokens,107,False,dense,0.8878572591125774
+hotpot_subset,query_length,short,<= 13 tokens,107,False,bm25,0.7036894607498162
+hotpot_subset,query_length,short,<= 13 tokens,107,False,hybrid_rrf,0.8408158066277368
+hotpot_subset,query_length,short,<= 13 tokens,107,False,hybrid_rerank,0.8708823529742243
+hotpot_subset,query_length,short,<= 13 tokens,107,False,multi_query,0.8988532286111703
+hotpot_subset,query_length,short,<= 13 tokens,107,False,rag_fusion,0.8923447724114117
+hotpot_subset,query_length,short,<= 13 tokens,107,False,hyde,0.8674223855669446
+hotpot_subset,query_length,short,<= 13 tokens,107,False,step_back,0.8467996953047949
+hotpot_subset,query_length,short,<= 13 tokens,107,False,decomposition,0.6565493071893745
+hotpot_subset,query_length,medium,14-17 tokens,94,False,dense,0.8729004237330491
+hotpot_subset,query_length,medium,14-17 tokens,94,False,bm25,0.7616310090577096
+hotpot_subset,query_length,medium,14-17 tokens,94,False,hybrid_rrf,0.8655927653388925
+hotpot_subset,query_length,medium,14-17 tokens,94,False,hybrid_rerank,0.8835210209613406
+hotpot_subset,query_length,medium,14-17 tokens,94,False,multi_query,0.8614208439410527
+hotpot_subset,query_length,medium,14-17 tokens,94,False,rag_fusion,0.8607119486684319
+hotpot_subset,query_length,medium,14-17 tokens,94,False,hyde,0.8778888401125006
+hotpot_subset,query_length,medium,14-17 tokens,94,False,step_back,0.7867217205158956
+hotpot_subset,query_length,medium,14-17 tokens,94,False,decomposition,0.6793626513634679
+hotpot_subset,query_length,long,>= 18 tokens,99,False,dense,0.8882346872407657
+hotpot_subset,query_length,long,>= 18 tokens,99,False,bm25,0.7890055201247532
+hotpot_subset,query_length,long,>= 18 tokens,99,False,hybrid_rrf,0.8819460402907424
+hotpot_subset,query_length,long,>= 18 tokens,99,False,hybrid_rerank,0.8963624926039669
+hotpot_subset,query_length,long,>= 18 tokens,99,False,multi_query,0.8890040914361582
+hotpot_subset,query_length,long,>= 18 tokens,99,False,rag_fusion,0.8922860410273051
+hotpot_subset,query_length,long,>= 18 tokens,99,False,hyde,0.8843605669366865
+hotpot_subset,query_length,long,>= 18 tokens,99,False,step_back,0.7957272483435893
+hotpot_subset,query_length,long,>= 18 tokens,99,False,decomposition,0.7248263963564587
+hotpot_subset,lexical_overlap,low,<= 0.556,105,False,dense,0.8810035956069351
+hotpot_subset,lexical_overlap,low,<= 0.556,105,False,bm25,0.6583922838048104
+hotpot_subset,lexical_overlap,low,<= 0.556,105,False,hybrid_rrf,0.8392686930767065
+hotpot_subset,lexical_overlap,low,<= 0.556,105,False,hybrid_rerank,0.8716358750581539
+hotpot_subset,lexical_overlap,low,<= 0.556,105,False,multi_query,0.8944278591930813
+hotpot_subset,lexical_overlap,low,<= 0.556,105,False,rag_fusion,0.8861704203064587
+hotpot_subset,lexical_overlap,low,<= 0.556,105,False,hyde,0.8547691889766906
+hotpot_subset,lexical_overlap,low,<= 0.556,105,False,step_back,0.8233806580766118
+hotpot_subset,lexical_overlap,low,<= 0.556,105,False,decomposition,0.5943498562635389
+hotpot_subset,lexical_overlap,medium,"(0.556, 0.667]",101,False,dense,0.8943558643956405
+hotpot_subset,lexical_overlap,medium,"(0.556, 0.667]",101,False,bm25,0.7973754784171687
+hotpot_subset,lexical_overlap,medium,"(0.556, 0.667]",101,False,hybrid_rrf,0.8802098141985526
+hotpot_subset,lexical_overlap,medium,"(0.556, 0.667]",101,False,hybrid_rerank,0.8949129110860273
+hotpot_subset,lexical_overlap,medium,"(0.556, 0.667]",101,False,multi_query,0.8863997478375059
+hotpot_subset,lexical_overlap,medium,"(0.556, 0.667]",101,False,rag_fusion,0.8893877463817838
+hotpot_subset,lexical_overlap,medium,"(0.556, 0.667]",101,False,hyde,0.8674711412037373
+hotpot_subset,lexical_overlap,medium,"(0.556, 0.667]",101,False,step_back,0.8209160513655711
+hotpot_subset,lexical_overlap,medium,"(0.556, 0.667]",101,False,decomposition,0.7058759343282576
+hotpot_subset,lexical_overlap,high,> 0.667,94,False,dense,0.8739710718095779
+hotpot_subset,lexical_overlap,high,> 0.667,94,False,bm25,0.8014204311102815
+hotpot_subset,lexical_overlap,high,> 0.667,94,False,hybrid_rrf,0.868311332262758
+hotpot_subset,lexical_overlap,high,> 0.667,94,False,hybrid_rerank,0.8836947192085725
+hotpot_subset,lexical_overlap,high,> 0.667,94,False,multi_query,0.8693719159273641
+hotpot_subset,lexical_overlap,high,> 0.667,94,False,rag_fusion,0.870724206040623
+hotpot_subset,lexical_overlap,high,> 0.667,94,False,hyde,0.9098094920089377
+hotpot_subset,lexical_overlap,high,> 0.667,94,False,step_back,0.7869033662356988
+hotpot_subset,lexical_overlap,high,> 0.667,94,False,decomposition,0.7677497240626903
+hotpot_subset,num_relevant_docs,more_than_one,>1 relevant docs,300,False,dense,0.883295335309294
+hotpot_subset,num_relevant_docs,more_than_one,>1 relevant docs,300,False,bm25,0.749998778813352
+hotpot_subset,num_relevant_docs,more_than_one,>1 relevant docs,300,False,hybrid_rrf,0.8621522307993575
+hotpot_subset,num_relevant_docs,more_than_one,>1 relevant docs,300,False,hybrid_rerank,0.8832509150213358
+hotpot_subset,num_relevant_docs,more_than_one,>1 relevant docs,300,False,multi_query,0.8838741994801128
+hotpot_subset,num_relevant_docs,more_than_one,>1 relevant docs,300,False,rag_fusion,0.8824137729485229
+hotpot_subset,num_relevant_docs,more_than_one,>1 relevant docs,300,False,hyde,0.8762914745099003
+hotpot_subset,num_relevant_docs,more_than_one,>1 relevant docs,300,False,step_back,0.8111213557070753
+hotpot_subset,num_relevant_docs,more_than_one,>1 relevant docs,300,False,decomposition,0.6862289277890615
+hotpot_subset,question_type,bridge,bridge,242,False,dense,0.8583806600135079
+hotpot_subset,question_type,bridge,bridge,242,False,bm25,0.7403110307575945
+hotpot_subset,question_type,bridge,bridge,242,False,hybrid_rrf,0.8453207107058128
+hotpot_subset,question_type,bridge,bridge,242,False,hybrid_rerank,0.8662552347044736
+hotpot_subset,question_type,bridge,bridge,242,False,multi_query,0.8591942539856682
+hotpot_subset,question_type,bridge,bridge,242,False,rag_fusion,0.8564487071054703
+hotpot_subset,question_type,bridge,bridge,242,False,hyde,0.8646159066622057
+hotpot_subset,question_type,bridge,bridge,242,False,step_back,0.7693008304430268
+hotpot_subset,question_type,bridge,bridge,242,False,decomposition,0.6882949240228068
+hotpot_subset,question_type,comparison,comparison,58,False,dense,0.9872496701641256
+hotpot_subset,question_type,comparison,comparison,58,False,bm25,0.7904200724253057
+hotpot_subset,question_type,comparison,comparison,58,False,hybrid_rrf,0.9323802973965606
+hotpot_subset,question_type,comparison,comparison,58,False,hybrid_rerank,0.9541639259985886
+hotpot_subset,question_type,comparison,comparison,58,False,multi_query,0.9868491444741746
+hotpot_subset,question_type,comparison,comparison,58,False,rag_fusion,0.9907507718109146
+hotpot_subset,question_type,comparison,comparison,58,False,hyde,0.9250067748399369
+hotpot_subset,question_type,comparison,comparison,58,False,step_back,0.9856138921536227
+hotpot_subset,question_type,comparison,comparison,58,False,decomposition,0.6776087366068835

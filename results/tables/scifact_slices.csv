@@ -1,0 +1,89 @@
+dataset_name,slice_group,slice_label,slice_detail,num_queries,small_slice,retriever_name,ndcg_at_10
+scifact,query_length,short,<= 10 tokens,110,False,dense,0.7146566054676898
+scifact,query_length,short,<= 10 tokens,110,False,bm25,0.660985074360301
+scifact,query_length,short,<= 10 tokens,110,False,hybrid_rrf,0.7321676590422053
+scifact,query_length,short,<= 10 tokens,110,False,dense_rerank,0.6943553566754317
+scifact,query_length,short,<= 10 tokens,110,False,hybrid_rerank,0.6911732844782843
+scifact,query_length,short,<= 10 tokens,110,False,multi_query,0.7278655671842665
+scifact,query_length,short,<= 10 tokens,110,False,rag_fusion,0.7150230583883004
+scifact,query_length,short,<= 10 tokens,110,False,hyde,0.7489790183460918
+scifact,query_length,short,<= 10 tokens,110,False,step_back,0.6583030385367197
+scifact,query_length,short,<= 10 tokens,110,False,decomposition,0.6602596981664656
+scifact,query_length,short,<= 10 tokens,110,False,raptor,0.710539487299235
+scifact,query_length,medium,11-14 tokens,90,False,dense,0.679099008446998
+scifact,query_length,medium,11-14 tokens,90,False,bm25,0.6359682671993608
+scifact,query_length,medium,11-14 tokens,90,False,hybrid_rrf,0.6507574033157141
+scifact,query_length,medium,11-14 tokens,90,False,dense_rerank,0.6543565659868241
+scifact,query_length,medium,11-14 tokens,90,False,hybrid_rerank,0.6557478735176466
+scifact,query_length,medium,11-14 tokens,90,False,multi_query,0.6743619599188915
+scifact,query_length,medium,11-14 tokens,90,False,rag_fusion,0.6734401280780865
+scifact,query_length,medium,11-14 tokens,90,False,hyde,0.7092970481958872
+scifact,query_length,medium,11-14 tokens,90,False,step_back,0.666405435441369
+scifact,query_length,medium,11-14 tokens,90,False,decomposition,0.6837549725991912
+scifact,query_length,medium,11-14 tokens,90,False,raptor,0.6740620787021396
+scifact,query_length,long,>= 15 tokens,100,False,dense,0.7408094006647538
+scifact,query_length,long,>= 15 tokens,100,False,bm25,0.6562227457023873
+scifact,query_length,long,>= 15 tokens,100,False,hybrid_rrf,0.7218361117123338
+scifact,query_length,long,>= 15 tokens,100,False,dense_rerank,0.7348844331351168
+scifact,query_length,long,>= 15 tokens,100,False,hybrid_rerank,0.7391015506593283
+scifact,query_length,long,>= 15 tokens,100,False,multi_query,0.7535054631943697
+scifact,query_length,long,>= 15 tokens,100,False,rag_fusion,0.7457630880757898
+scifact,query_length,long,>= 15 tokens,100,False,hyde,0.7737391942588253
+scifact,query_length,long,>= 15 tokens,100,False,step_back,0.6532004846248792
+scifact,query_length,long,>= 15 tokens,100,False,decomposition,0.7140235108967384
+scifact,query_length,long,>= 15 tokens,100,False,raptor,0.7380038979608172
+scifact,lexical_overlap,low,<= 0.478,89,False,dense,0.4531580941157333
+scifact,lexical_overlap,low,<= 0.478,89,False,bm25,0.26998622448110443
+scifact,lexical_overlap,low,<= 0.478,89,False,hybrid_rrf,0.3759433726840743
+scifact,lexical_overlap,low,<= 0.478,89,False,dense_rerank,0.4047678114637767
+scifact,lexical_overlap,low,<= 0.478,89,False,hybrid_rerank,0.4071023683620155
+scifact,lexical_overlap,low,<= 0.478,89,False,multi_query,0.48562379980859216
+scifact,lexical_overlap,low,<= 0.478,89,False,rag_fusion,0.4754533908768492
+scifact,lexical_overlap,low,<= 0.478,89,False,hyde,0.5313949176297682
+scifact,lexical_overlap,low,<= 0.478,89,False,step_back,0.3905008652790604
+scifact,lexical_overlap,low,<= 0.478,89,False,decomposition,0.46007605982321365
+scifact,lexical_overlap,low,<= 0.478,89,False,raptor,0.4495008163355769
+scifact,lexical_overlap,medium,"(0.478, 0.667]",105,False,dense,0.7300506545500929
+scifact,lexical_overlap,medium,"(0.478, 0.667]",105,False,bm25,0.6975529190754463
+scifact,lexical_overlap,medium,"(0.478, 0.667]",105,False,hybrid_rrf,0.7383971093166012
+scifact,lexical_overlap,medium,"(0.478, 0.667]",105,False,dense_rerank,0.700678625874602
+scifact,lexical_overlap,medium,"(0.478, 0.667]",105,False,hybrid_rerank,0.7015021415822761
+scifact,lexical_overlap,medium,"(0.478, 0.667]",105,False,multi_query,0.7280282548624273
+scifact,lexical_overlap,medium,"(0.478, 0.667]",105,False,rag_fusion,0.7206909658051569
+scifact,lexical_overlap,medium,"(0.478, 0.667]",105,False,hyde,0.7677114454082291
+scifact,lexical_overlap,medium,"(0.478, 0.667]",105,False,step_back,0.6836728012861516
+scifact,lexical_overlap,medium,"(0.478, 0.667]",105,False,decomposition,0.6770192689057322
+scifact,lexical_overlap,medium,"(0.478, 0.667]",105,False,raptor,0.7325565379210529
+scifact,lexical_overlap,high,> 0.667,106,False,dense,0.9134498898499157
+scifact,lexical_overlap,high,> 0.667,106,False,bm25,0.9273202482648506
+scifact,lexical_overlap,high,> 0.667,106,False,hybrid_rrf,0.946222295444948
+scifact,lexical_overlap,high,> 0.667,106,False,dense_rerank,0.9355097410331509
+scifact,lexical_overlap,high,> 0.667,106,False,hybrid_rerank,0.9345914087242824
+scifact,lexical_overlap,high,> 0.667,106,False,multi_query,0.9098570769706318
+scifact,lexical_overlap,high,> 0.667,106,False,rag_fusion,0.9042505052805542
+scifact,lexical_overlap,high,> 0.667,106,False,hyde,0.9027782674025382
+scifact,lexical_overlap,high,> 0.667,106,False,step_back,0.8600910447770566
+scifact,lexical_overlap,high,> 0.667,106,False,decomposition,0.8824063477598524
+scifact,lexical_overlap,high,> 0.667,106,False,raptor,0.9028425598737098
+scifact,num_relevant_docs,one,1 relevant doc,277,False,dense,0.7162747992791574
+scifact,num_relevant_docs,one,1 relevant doc,277,False,bm25,0.6645926006951802
+scifact,num_relevant_docs,one,1 relevant doc,277,False,hybrid_rrf,0.7124859180464788
+scifact,num_relevant_docs,one,1 relevant doc,277,False,dense_rerank,0.7013861653979476
+scifact,num_relevant_docs,one,1 relevant doc,277,False,hybrid_rerank,0.7021280059726672
+scifact,num_relevant_docs,one,1 relevant doc,277,False,multi_query,0.725155308032341
+scifact,num_relevant_docs,one,1 relevant doc,277,False,rag_fusion,0.7191474126188253
+scifact,num_relevant_docs,one,1 relevant doc,277,False,hyde,0.7539233056159456
+scifact,num_relevant_docs,one,1 relevant doc,277,False,step_back,0.6601315256430446
+scifact,num_relevant_docs,one,1 relevant doc,277,False,decomposition,0.6847551165792053
+scifact,num_relevant_docs,one,1 relevant doc,277,False,raptor,0.7108894513702292
+scifact,num_relevant_docs,more_than_one,>1 relevant docs,23,True,dense,0.6697373055575854
+scifact,num_relevant_docs,more_than_one,>1 relevant docs,23,True,bm25,0.49894027848910477
+scifact,num_relevant_docs,more_than_one,>1 relevant docs,23,True,hybrid_rrf,0.6057226376267651
+scifact,num_relevant_docs,more_than_one,>1 relevant docs,23,True,dense_rerank,0.6293763335387748
+scifact,num_relevant_docs,more_than_one,>1 relevant docs,23,True,hybrid_rerank,0.6290029269871069
+scifact,num_relevant_docs,more_than_one,>1 relevant docs,23,True,multi_query,0.6626223816281772
+scifact,num_relevant_docs,more_than_one,>1 relevant docs,23,True,rag_fusion,0.6362879766045735
+scifact,num_relevant_docs,more_than_one,>1 relevant docs,23,True,hyde,0.6418082663463288
+scifact,num_relevant_docs,more_than_one,>1 relevant docs,23,True,step_back,0.6458017081794312
+scifact,num_relevant_docs,more_than_one,>1 relevant docs,23,True,decomposition,0.6909433969335821
+scifact,num_relevant_docs,more_than_one,>1 relevant docs,23,True,raptor,0.6829974979407251
