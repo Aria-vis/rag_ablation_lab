@@ -12,12 +12,18 @@ A retrieval benchmark I built to compare search methods on public datasets. It m
 
 ## Setup
 
-Create a virtual environment and install the pinned dependencies:
+Create a virtual environment and install the pinned dependencies (benchmark runs and CPU timings were measured on Windows 11, 8-core Intel x86_64 CPU, 7.7 GB RAM, CPU-only):
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+```
+
+To reproduce all tables, figures, and the weighted-RRF ablation offline without making live LLM API calls (which otherwise take ~4,700 free-tier requests across several days and may change as hosted models drift), download `rag_ablation_lab_cache_and_raw.tar.gz` from the GitHub Release, extract it in the repository root, and run the scoring/plotting scripts below:
+
+```powershell
+tar -xzf rag_ablation_lab_cache_and_raw.tar.gz
 ```
 
 On Linux or macOS, activate with `source .venv/bin/activate`.
@@ -49,7 +55,7 @@ Run a single retriever on a dataset (writes raw rankings under `results/raw/`):
 python scripts/run_experiment.py --dataset_name scifact --retriever_name bm25
 ```
 
-To run the full set of reported experiments, run the 11 retrievers on SciFact and NFCorpus, then the 9 retrievers used on HotpotQA. LLM methods can take a long time and use API quota. The local response and tree caches help avoid repeating work when you rerun them.
+To run the full set of reported experiments from scratch, run the 11 retrievers on SciFact and NFCorpus, then the 9 retrievers used on HotpotQA. Re-running all LLM methods and RAPTOR tree builds from scratch requires ~4,700 API calls (`1,200` on SciFact, `1,292` on NFCorpus, `1,200` on HotpotQA, and `976` RAPTOR cluster summaries). The local SQLite response cache, RAPTOR tree cache, or the extracted release archive avoid repeating those calls.
 
 ```powershell
 $beir_retrievers = @("dense", "bm25", "hybrid_rrf", "dense_rerank", "hybrid_rerank", "multi_query", "rag_fusion", "hyde", "step_back", "decomposition", "raptor")
@@ -74,12 +80,13 @@ python -m src.raptor_tree --dataset_name scifact nfcorpus --estimate_only
 python -m src.raptor_tree --dataset_name scifact nfcorpus
 ```
 
-After the runs finish, rebuild the score tables, paired comparisons, slice tables, and figures from `results/raw/`:
+After the runs finish (or after extracting the release archive), rebuild the score tables, paired comparisons, slice tables, decomposition RRF ablation, and figures:
 
 ```powershell
 python scripts/score_runs.py
 python scripts/compare_to_baseline.py
 python scripts/slice_analysis.py
+python scripts/ablate_decomposition_rrf.py
 python scripts/make_plots.py
 ```
 
@@ -97,7 +104,7 @@ The experiment uses `BAAI/bge-small-en-v1.5` for embeddings, `cross-encoder/ms-m
 |---|---:|---:|---|---|
 | `scifact` | 5,183 | 300 | Scientific claim verification against paper abstracts | Full test split (`277` single-doc and `23` multi-doc queries) |
 | `nfcorpus` | 3,633 | 323 | Medical queries against nutrition abstracts | Full test split (`median=2` tokens/query; `23` single-doc and `300` multi-doc queries) |
-| `hotpot_subset` | 2,987 | 300 | Multi-hop QA (`242` `bridge`, `58` `comparison`) | Seed-42 sample from HotpotQA distractor validation set; deduplicated paragraphs (`600` qrels, `2` gold docs per query). Reduced from the planned 1,000 questions to fit the free-tier request budget. |
+| `hotpot_subset` | 2,987 | 300 | Multi-hop QA (`242` `bridge`, `58` `comparison`) | Seed-42 sample from HotpotQA distractor validation set; deduplicated paragraphs (`600` qrels, `2` gold docs per query), sized at 300 questions to fit the free-tier request budget. |
 
 ## Methods
 
@@ -108,8 +115,8 @@ Query-rewriting methods use the same dense encoder and document index. They diff
 | `dense` | Baseline | Embeds documents and queries with `BAAI/bge-small-en-v1.5` and searches with FAISS inner product (`IndexFlatIP`). |
 | `bm25` | Baseline | Keyword scoring via `BM25Okapi` over lowercase regex word tokens (`src/tokenizer.py`). |
 | `hybrid_rrf` | Fusion | Merges `dense` and `bm25` top-100 lists using reciprocal rank fusion (`rrf_k=60`). |
-| `dense_rerank` | Rerank | Reorders top-50 `dense` candidates with `cross-encoder/ms-marco-MiniLM-L-6-v2` (evaluated on BEIR sets). |
-| `hybrid_rerank` | Rerank | Reorders top-50 `hybrid_rrf` candidates with `cross-encoder/ms-marco-MiniLM-L-6-v2`. |
+| `dense_rerank` | Rerank | Reorders top-50 `dense` candidates with `cross-encoder/ms-marco-MiniLM-L-6-v2` and keeps ranks 51-100 in base order so `recall@100` matches `dense` (evaluated on BEIR sets). |
+| `hybrid_rerank` | Rerank | Reorders top-50 `hybrid_rrf` candidates with `cross-encoder/ms-marco-MiniLM-L-6-v2` and keeps ranks 51-100 in `hybrid_rrf` order. |
 | `multi_query` | LLM Rewrite | Generates `4` paraphrases, runs `dense` search on each plus the original query, and merges by max similarity score. |
 | `rag_fusion` | LLM Rewrite | Reuses the cached `multi_query` variants and merges ranked lists with reciprocal rank fusion (`rrf_k=60`). |
 | `hyde` | LLM Rewrite | Generates an ~80-word hypothetical answer passage and runs `dense` search with its embedding. |
@@ -119,7 +126,7 @@ Query-rewriting methods use the same dense encoder and document index. They diff
 
 ## Results
 
-The tables below come from `results/tables/`. They report ranking scores, average LLM calls, and estimated seconds per query. The confidence interval is for the change in nDCG@10 compared with `dense`; `excl. 0` means the interval does not include zero. Every scored run had a query-time fallback rate of `0.0`. While building the NFCorpus RAPTOR tree, one of 402 summary calls received a temporary HTTP 503 and used a fallback summary.
+The tables below come from `results/tables/`. They report ranking scores, average LLM calls, and estimated seconds per query. The confidence interval is for the change in nDCG@10 compared with `dense`; `excl. 0` means the nominal 95% interval does not include zero. Every scored run had a query-time fallback rate of `0.0`. While building the NFCorpus RAPTOR tree, one of 402 summary calls received a temporary HTTP 503 and used a fallback summary. Per-query latency for LLM methods reflects single-call external API time at run time rather than compute cost, and `raptor` query latency (`0.068525` s on SciFact, `0.051770` s on NFCorpus) excludes its `976` offline tree-building summary calls.
 
 ### SciFact (`results/tables/scifact_scores.csv`, `results/tables/scifact_vs_dense.csv`)
 
@@ -167,6 +174,17 @@ The tables below come from `results/tables/`. They report ranking scores, averag
 | `step_back` | 0.860000 | 0.995000 | 0.726667 | 0.990000 | 0.927254 | 0.811121 | 1.0 | 0.9510 | -0.072174 [-0.089845, -0.055086] | True |
 | `decomposition` | 0.796667 | 0.995000 | 0.636667 | 0.990000 | 0.764011 | 0.686229 | 1.0 | 1.4089 | -0.197066 [-0.229671, -0.168330] | True |
 
+### HotpotQA Decomposition RRF Ablation (`results/tables/hotpot_decomposition_ablation.csv`)
+
+Follow-up offline ablation on the cached `hotpot_subset` sub-question decompositions (`0` extra LLM calls), varying the RRF smoothing constant (`rrf_k`) and original-query weight relative to the `decomposition` default (`rrf_k=60`, equal weight `1.0` per list):
+
+| Variant | `rrf_k` | Original weight | Recall@10 | Recall@100 | MRR@10 | nDCG@10 | All-gold@10 |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| `unweighted_k60` | 60 | `equal` (`1.0`) | 0.796667 | 0.995000 | 0.764011 | 0.686229 | 0.636667 |
+| `orig_matched_k60` | 60 | `match_subs` (`N_subs`) | 0.835000 | 0.995000 | 0.787724 | 0.718372 | 0.686667 |
+| `orig_3x_k60` | 60 | `fixed_3` (`3.0`) | 0.876667 | 0.993333 | 0.814979 | 0.752597 | 0.766667 |
+| `orig_matched_k5` | 5 | `match_subs` (`N_subs`) | 0.936667 | 0.995000 | 0.918365 | 0.867536 | 0.883333 |
+
 ## Figures
 
 ![nDCG@10 per retriever with paired bootstrap confidence intervals](results/figures/ndcg_by_retriever.png)
@@ -177,23 +195,24 @@ The tables below come from `results/tables/`. They report ranking scores, averag
 
 ## Findings
 
-- **Dense search is a strong baseline.** BM25 scores lower than dense on all three datasets, with paired intervals below zero. Of the tested extensions, only HyDE on SciFact has a higher nDCG@10 with an interval entirely above zero: `0.745328` vs `0.712707` for dense (difference `+0.032621`, 95% CI `[+0.003619, +0.060246]`). Other methods with higher point scores have intervals that include zero.
-- **Lexical overlap changes which method does well.** On low-overlap SciFact queries, BM25 scores `0.269986` nDCG@10 compared with `0.453158` for dense. On high-overlap queries, BM25 scores `0.927320`, slightly above dense at `0.913450`. NFCorpus shows the same pattern. This is a pattern in these slices; it does not prove that a query router would improve results.
-- **Finding more relevant documents does not guarantee good top-10 ordering.** On HotpotQA, hybrid RRF retrieves both gold documents for `0.890000` of queries at 10, compared with `0.873333` for dense. Its nDCG@10 is lower, though, and its paired interval is below zero (`-0.021143`, 95% CI `[-0.035334, -0.006596]`). Decomposition retrieves at least one relevant document for `0.995000` of queries by rank 100 and both gold documents for `0.990000`, but its nDCG@10 is `0.686229`, compared with `0.883295` for dense. In a checked failure case, different sub-questions found different entities; generic paragraphs repeated across more result lists gained more RRF weight and pushed some gold documents down.
-- **More expensive methods did not reliably improve ranking.** Cross-encoder reranking took about `5` to `6.4` seconds per query on SciFact and NFCorpus, compared with about `0.03` seconds for dense, without a significant nDCG@10 gain. Query-rewriting methods took about `0.95` to `3.72` seconds per query. RAPTOR required `976` cluster summaries across the two BEIR datasets and did not show a significant nDCG@10 improvement over dense on either one.
-- **Step-back and decomposition hurt on some datasets.** Their nDCG@10 intervals are below zero on SciFact. On HotpotQA, step-back is `0.811121` and decomposition is `0.686229`, both below dense at `0.883295`; both paired intervals exclude zero.
+- **Dense search is a strong baseline, and the lone positive interval is fragile.** BM25 scores lower than dense on all three datasets, with paired intervals below zero. Of the tested extensions, only `hyde` on SciFact has an unadjusted 95% paired interval entirely above zero (`0.745328` vs `0.712707` for dense, difference `+0.032621`, 95% CI `[+0.003619, +0.060246]`). With a Bonferroni correction across the 10 SciFact comparisons, however, the interval moves to `[-0.005973, +0.069436]` and includes zero, and `hyde` is not above zero on NFCorpus (`+0.011340`, 95% CI `[-0.007061, +0.029024]`) or HotpotQA (`-0.007004`, 95% CI `[-0.032756, +0.017370]`).
+- **Lexical overlap changes which method does well.** On low-overlap SciFact queries, BM25 scores `0.269986` nDCG@10 compared with `0.453158` for dense. On high-overlap queries, BM25 scores `0.927320`, slightly above dense at `0.913450`. NFCorpus shows the same direction (`0.037379` vs `0.102066` on low overlap; `0.544860` vs `0.535325` on high overlap). This is a pattern in these slices; it does not prove that a query router would improve results.
+- **Finding more relevant documents does not guarantee good top-10 ordering.** On HotpotQA, `hybrid_rrf` retrieves both gold documents for `0.890000` of queries at rank 10 compared with `0.873333` for `dense`, yet its nDCG@10 is lower (`-0.021143`, 95% CI `[-0.035334, -0.006596]`). Parallel `decomposition` finds on average `0.995000` of the gold documents by rank 100 and both gold documents for `0.990000` of queries, yet drops to `0.686229` nDCG@10 (`0.764011` MRR@10 vs `0.948861` for `dense`). Tracing query `5a79c1335542994bb9457066` (*"Eric Ambler and Carol Shields are both best Known for what profession?"*) illustrates the mechanism: `dense` places gold documents `Eric Ambler` and `Carol Shields` at ranks `2` and `1`, whereas `decomposition` ranks them at `14` and `13`. Each gold page sits at rank `1` in its own sub-question list (`What is Eric Ambler best known for?` / `What is Carol Shields best known for?`) and is absent from the other, while distractor `P. L. Travers` appears in all three lists (ranks `10`, `33`, `3`), allowing three-list RRF accumulation at `rrf_k=60` to outscore two rank-1 hits. Reweighting the original query to match the sub-question count (`orig_matched_k60`) lifts nDCG@10 to `0.718372`, and pairing that weighting with `rrf_k=5` (`orig_matched_k5`) recovers `0.867536` nDCG@10 (`0.936667` recall@10, `0.918365` MRR@10, returning query `5a79c1335542994bb9457066`'s gold documents to ranks `2` and `1`).
+- **More expensive methods did not reliably improve ranking.** On our CPU hardware, cross-encoder reranking took about `5.03` to `6.38` seconds per query on NFCorpus and SciFact compared with `0.03` seconds for `dense`, without a significant nDCG@10 gain. Query-rewriting API latencies varied from `0.95` to `3.72` seconds per query across separate run windows (`step_back` took `3.70` s on SciFact vs `0.95` s on HotpotQA and slower than 4-variant `multi_query` at `1.39` s on SciFact), reflecting API response variance rather than relative compute cost. RAPTOR required `976` offline summary calls across SciFact and NFCorpus (excluded from its `0.068525` s and `0.051770` s query-time latencies) and did not show a significant nDCG@10 improvement over `dense` on either dataset.
+- **Step-back and decomposition hurt on some datasets.** Their nDCG@10 intervals are below zero on SciFact (`-0.053674` for `step_back`, `-0.027477` for `decomposition`). On HotpotQA, `step_back` is `0.811121` and unweighted `decomposition` is `0.686229`, both below `dense` at `0.883295` with paired intervals excluding zero.
 
 ### What I Would Try Next
-- Replace flat unweighted `rrf_k=60` in parallel `decomposition` with rank-1-preserving interleaving or original-query upweighting, and compare against true iterative two-hop retrieval with an answer reader.
+- Compare the `orig_matched_k5` weighted-RRF pooling setting (`0.867536` nDCG@10 on `hotpot_subset`) against true iterative two-hop retrieval with an answer reader, and test whether `rrf_k=5` with original-query weighting transfers to SciFact and NFCorpus.
 - Evaluate `raptor` and document-level summary indexing on multi-page chunked documents where high-level summaries can bridge distant sections.
 - Test a lightweight lexical-overlap router (`bm25` or `hybrid_rrf` on high-overlap queries; `dense` or `hyde` on low-overlap queries) against static pipelines.
 
 ## Limitations
 
-- **The documents are short.** SciFact and NFCorpus contain paper abstracts. HotpotQA contains single Wikipedia paragraphs, not full articles. Summary indexing was left out because it would take 8,816 LLM calls to summarize these already-short texts. RAPTOR uses KMeans, as allowed in the plan, instead of UMAP plus GMM; on these datasets it mostly measures the cost of building and searching a tree.
+- **The documents are short.** SciFact and NFCorpus contain paper abstracts. HotpotQA contains single Wikipedia paragraphs, not full articles. Summary indexing was left out because it would take 8,816 LLM calls to summarize these already-short texts. RAPTOR uses KMeans clustering instead of UMAP plus GMM to avoid extra clustering dependencies; on these datasets it mostly measures the cost of building and searching a tree.
 - **ColBERT was not run.** The available wrappers conflicted with the Windows CPU environment or would add LangChain and LlamaIndex dependencies. The benchmark therefore has no late-interaction reranking result.
-- **HotpotQA is a sample.** The subset uses 300 questions and 2,987 deduplicated paragraphs, rather than the planned 1,000 questions or full Wikipedia. The sample was reduced to fit the free-tier request budget. Dense reranking and RAPTOR were not run on this dataset; hybrid reranking was.
+- **HotpotQA is a sample with TF-IDF distractors.** The subset uses 300 questions and 2,987 deduplicated paragraphs, rather than the full 7,405-question HotpotQA validation set or full Wikipedia, to fit the free-tier request budget. HotpotQA's distractor paragraphs were originally selected by TF-IDF similarity to each question, making them hard lexical negatives that contribute to `bm25`'s `-0.133297` nDCG@10 gap relative to `dense`. Dense reranking and RAPTOR were not run on this dataset; hybrid reranking was.
 - **This evaluates retrieval, not answers.** The metrics measure whether relevant documents are retrieved and how highly they rank. They do not measure answer correctness or faithfulness. Decomposition searches sub-questions in parallel; it does not use an answer from one hop to guide the next.
-- **LLM runs used a free tier.** The experiments used `gemini-3.5-flash-lite`, with a 500-request daily cap and 4-second spacing at the time of the runs. One of 402 NFCorpus RAPTOR summary calls received a temporary HTTP 503 and used a fallback summary. LLM limits can affect how quickly a new user can reproduce the runs; the local cache reuses responses on later runs.
+- **LLM runs used a free tier and hosted APIs can drift.** The experiments used `gemini-3.5-flash-lite` with a 500-request daily cap and 4-second pacing at run time; one of 402 NFCorpus RAPTOR summary calls received a temporary HTTP 503 and used a fallback summary. Re-running all ~4,700 LLM calls live takes multiple days of free quota and outputs may change if the hosted model is updated, so offline reproduction relies on the archived SQLite cache and raw top-100 runs.
+- **Latencies are single-machine and API-dependent.** Dense, BM25, and cross-encoder timings reflect CPU inference on Windows 11 (`8-core Intel x86_64`, `7.7 GB RAM`). LLM per-query times reflect external API variance across runs rather than technique cost, and RAPTOR's reported query latency excludes its 976 offline summary calls.
 - **Some slices are small.** The SciFact slice with more than one relevant document and the NFCorpus slice with one relevant document each contain 23 queries. They are flagged with `small_slice=True` and should be treated as descriptive, not conclusive.
-- **Bootstrap intervals are unadjusted.** Each interval is a nominal 95% paired bootstrap interval for one retriever-to-dense comparison. No correction was applied for testing many retrievers across multiple datasets, so treat isolated wins as exploratory findings.
+- **Bootstrap intervals are unadjusted.** Each interval is a nominal 95% paired bootstrap interval for one retriever-to-dense comparison. No correction was applied for testing many retrievers across multiple datasets; as noted above, Bonferroni adjustment across the 10 SciFact comparisons eliminates the sole interval above zero (`hyde`).

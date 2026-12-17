@@ -1,20 +1,10 @@
+import importlib
 import importlib.metadata
 import platform
 import shutil
 
-import datasets
-import dotenv
 import faiss
-import matplotlib
 import numpy as np
-import pandas as pd
-import pytest
-import requests
-import scipy
-import sklearn
-import torch
-import tqdm
-import yaml
 from rank_bm25 import BM25Okapi
 from sentence_transformers import SentenceTransformer
 
@@ -37,6 +27,18 @@ PACKAGE_NAMES = [
     "pytest",
     "ruff",
 ]
+REQUIRED_MODULES = (
+    "datasets",
+    "dotenv",
+    "matplotlib",
+    "pandas",
+    "pytest",
+    "requests",
+    "scipy",
+    "sklearn",
+    "tqdm",
+    "yaml",
+)
 
 
 def print_versions() -> None:
@@ -44,15 +46,15 @@ def print_versions() -> None:
     for package_name in PACKAGE_NAMES:
         version = importlib.metadata.version(package_name)
         print(f"{package_name}: {version}")
-    print(f"cuda_available: {torch.cuda.is_available()}")
     print(f"ruff_path: {shutil.which('ruff')}")
 
 
 def run_smoke_checks() -> None:
-    extra_modules = (datasets, dotenv, matplotlib, pd, pytest, requests, scipy, sklearn, tqdm, yaml)
-    print(f"imported_extra_modules: {len(extra_modules)}")
+    imported = [importlib.import_module(name) for name in REQUIRED_MODULES]
+    print(f"imported_required_modules: {len(imported)}")
 
     model = SentenceTransformer(EMBEDDING_MODEL_NAME)
+    print(f"embedding_device: {model.device}")
     query_vector = model.encode(
         ["Represent this sentence for searching relevant passages: What causes muscle soreness?"],
         normalize_embeddings=True,

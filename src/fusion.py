@@ -8,16 +8,21 @@ def extract_doc_id(entry: str | tuple[str, float]) -> str:
 
 
 def reciprocal_rank_fusion(
-    ranked_lists: list[list], rrf_k: int = DEFAULT_RRF_K
+    ranked_lists: list[list],
+    rrf_k: int = DEFAULT_RRF_K,
+    weights: list[float] | None = None,
 ) -> list[tuple[str, float]]:
-    """Merge ranked lists using 1-based reciprocal rank fusion."""
+    """Merge ranked lists using weighted 1-based reciprocal rank fusion."""
     if rrf_k < 0:
         raise ValueError("rrf_k must be non-negative")
+    list_weights = [1.0] * len(ranked_lists) if weights is None else weights
+    if len(list_weights) != len(ranked_lists):
+        raise ValueError("weights length must match ranked_lists length")
 
     fused_scores: dict[str, float] = {}
     best_ranks: dict[str, int] = {}
 
-    for ranked_list in ranked_lists:
+    for ranked_list, weight in zip(ranked_lists, list_weights):
         seen_in_list: set[str] = set()
         for rank, entry in enumerate(ranked_list, start=1):
             doc_id = extract_doc_id(entry)
@@ -25,7 +30,7 @@ def reciprocal_rank_fusion(
                 continue
             seen_in_list.add(doc_id)
 
-            fused_scores[doc_id] = fused_scores.get(doc_id, 0.0) + 1.0 / (rrf_k + rank)
+            fused_scores[doc_id] = fused_scores.get(doc_id, 0.0) + float(weight) / (rrf_k + rank)
             if doc_id not in best_ranks or rank < best_ranks[doc_id]:
                 best_ranks[doc_id] = rank
 

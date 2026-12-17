@@ -118,10 +118,9 @@ def score_dataset(dataset_name: str, results_dir: Path, data_dir: Path = Path("d
         print(f"No raw runs found for {dataset_name} in {raw_dir}")
         return
 
-    corpus, queries, qrels = load_beir_dataset(dataset_name, split="test")
-    extra_counts = (len(corpus), len(queries))
+    qrels = load_beir_dataset(dataset_name, split="test", data_dir=data_dir)[2]
     if not qrels:
-        raise ValueError(f"No qrels loaded for {dataset_name} {extra_counts}")
+        raise ValueError(f"No qrels loaded for {dataset_name} in {data_dir}")
 
     question_types_path = data_dir / dataset_name / "question_types.json"
     question_types = (

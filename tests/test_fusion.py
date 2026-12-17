@@ -1,11 +1,4 @@
-import sys
-from pathlib import Path
-
 import pytest
-
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.fusion import max_score_fusion, reciprocal_rank_fusion
 
@@ -67,3 +60,13 @@ def test_fusion_empty_inputs() -> None:
     assert reciprocal_rank_fusion([], rrf_k=60) == []
     assert reciprocal_rank_fusion([[], []], rrf_k=60) == []
     assert max_score_fusion([[], []]) == []
+
+
+def test_weighted_rrf_prioritizes_higher_weight_list_and_validates_length() -> None:
+    fused = reciprocal_rank_fusion([["d1"], ["d2"]], rrf_k=60, weights=[3.0, 1.0])
+    assert [doc_id for doc_id, score in fused] == ["d1", "d2"]
+    assert fused[0][1] == pytest.approx(3.0 / 61.0)
+    assert fused[1][1] == pytest.approx(1.0 / 61.0)
+
+    with pytest.raises(ValueError):
+        reciprocal_rank_fusion([["d1"], ["d2"]], rrf_k=60, weights=[1.0])

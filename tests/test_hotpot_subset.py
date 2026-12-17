@@ -1,12 +1,5 @@
 import json
-import sys
 from pathlib import Path
-
-import pytest
-
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.build_hotpot_subset import build_hotpot_subset, hash_paragraph_text
 from scripts.score_runs import score_dataset
@@ -69,9 +62,7 @@ def test_build_hotpot_subset_deduplicates_hashes_and_loads_as_beir(tmp_path: Pat
     assert set(qtypes.keys()) == set(queries.keys())
 
 
-def test_score_dataset_adds_all_gold_recall_and_question_type_for_hotpot(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_score_dataset_adds_all_gold_recall_and_question_type_for_hotpot(tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
     subset_dir = data_dir / "hotpot_subset"
     shared = ("Shared", ["Fact A."])
@@ -105,10 +96,6 @@ def test_score_dataset_adds_all_gold_recall_and_question_type_for_hotpot(
     }
     (raw_dir / "hotpot_subset__dense.json").write_text(json.dumps(raw_payload), encoding="utf-8")
 
-    monkeypatch.setattr(
-        "scripts.score_runs.load_beir_dataset",
-        lambda name, split="test": load_beir_dataset(name, split=split, data_dir=data_dir),
-    )
     score_dataset("hotpot_subset", tmp_path / "results", data_dir=data_dir)
 
     scores_csv = (tmp_path / "results" / "tables" / "hotpot_subset_scores.csv").read_text()

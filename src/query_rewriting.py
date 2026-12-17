@@ -8,7 +8,7 @@ from src.prompts import (
     STEP_BACK_PROMPT,
 )
 
-PREFIX_PATTERN = re.compile(r"^\s*(?:[-*•+]+|\(?\d+\s*[.):\-])\s*")
+PREFIX_PATTERN = re.compile(r"^\s*(?:[-*•+]+\s+|\(?\d+\s*[.):\-]\s+)")
 LABEL_PATTERN = re.compile(
     r"^(?:general question|step[- ]?back question|sub[- ]?question\s*\d*|question|rewrite\s*\d*)\s*:\s*",
     re.IGNORECASE,
