@@ -59,3 +59,16 @@ def test_paired_bootstrap_rejects_invalid_inputs() -> None:
         paired_bootstrap_ci([], [])
     with pytest.raises(ValueError):
         paired_bootstrap_ci([0.1], [0.2], bootstrap_samples=0)
+
+
+def test_paired_bootstrap_confidence_level_widens_interval() -> None:
+    baseline = [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
+    candidate = [0.7, 0.3, 0.8, 0.4, 0.7, 0.4, 0.6, 0.5]
+    ci_95 = paired_bootstrap_ci(
+        candidate, baseline, bootstrap_samples=500, random_seed=42, confidence_level=0.95
+    )
+    ci_995 = paired_bootstrap_ci(
+        candidate, baseline, bootstrap_samples=500, random_seed=42, confidence_level=0.995
+    )
+    assert ci_995["ci_low"] <= ci_95["ci_low"]
+    assert ci_995["ci_high"] >= ci_95["ci_high"]

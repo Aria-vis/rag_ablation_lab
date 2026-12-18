@@ -1,0 +1,4 @@
+query_id,doc_id,role,dense_rank,sub_query_1_rank,sub_query_2_rank,unweighted_k60_rank,orig_matched_k5_rank
+5a79c1335542994bb9457066,987956492765ecf0,gold,2,1,0,14,2
+5a79c1335542994bb9457066,d1d896919a09d5d0,gold,1,0,1,13,1
+5a79c1335542994bb9457066,dc3e537d61dcbde2,distractor,10,33,3,1,7

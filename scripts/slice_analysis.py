@@ -1,5 +1,6 @@
 import argparse
 import json
+import statistics
 import sys
 from collections import Counter
 from pathlib import Path
@@ -12,28 +13,18 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.data_loader import load_beir_dataset
+from src.retriever_registry import RETRIEVER_BUILDERS
+from src.significance import paired_bootstrap_ci
 from src.tokenizer import tokenize_text
 
 SMALL_SLICE_THRESHOLD = 30
-RETRIEVER_ORDER = (
-    "dense",
-    "bm25",
-    "hybrid_rrf",
-    "dense_rerank",
-    "hybrid_rerank",
-    "multi_query",
-    "rag_fusion",
-    "hyde",
-    "step_back",
-    "decomposition",
-    "raptor",
-)
 
 
 def sort_key_for_retriever(retriever_name: str) -> tuple[int, str]:
-    if retriever_name in RETRIEVER_ORDER:
-        return (RETRIEVER_ORDER.index(retriever_name), retriever_name)
-    return (len(RETRIEVER_ORDER), retriever_name)
+    order = list(RETRIEVER_BUILDERS.keys())
+    if retriever_name in order:
+        return (order.index(retriever_name), retriever_name)
+    return (len(order), retriever_name)
 
 
 def compute_best_lexical_overlap(
@@ -248,6 +239,73 @@ def compute_slice_table(
     return pd.DataFrame(rows)
 
 
+def compute_dataset_query_stats(
+    dataset_name: str,
+    corpus: dict[str, str],
+    queries: dict[str, str],
+    qrels: dict[str, dict[str, int]],
+) -> dict:
+    judged_ids = sorted(qrels.keys())
+    lengths = [len(tokenize_text(queries[qid])) for qid in judged_ids]
+    return {
+        "dataset_name": dataset_name,
+        "num_docs": len(corpus),
+        "num_queries": len(judged_ids),
+        "median_query_tokens": float(statistics.median(lengths)) if lengths else 0.0,
+        "mean_query_tokens": sum(lengths) / len(lengths) if lengths else 0.0,
+    }
+
+
+def scores_map_for_retriever(per_query_df: pd.DataFrame, retriever_name: str) -> dict[str, float]:
+    sub = per_query_df[per_query_df["retriever_name"] == retriever_name]
+    return {str(qid): float(score) for qid, score in zip(sub["query_id"], sub["ndcg_at_10"])}
+
+
+def compute_lexical_slice_comparisons(
+    dataset_name: str,
+    per_query_df: pd.DataFrame,
+    slices: list[tuple[str, str, str, list[str]]],
+    candidate_name: str = "bm25",
+    baseline_name: str = "dense",
+    bootstrap_samples: int = 1000,
+    random_seed: int = 42,
+) -> list[dict]:
+    available = set(per_query_df["retriever_name"].unique())
+    if candidate_name not in available or baseline_name not in available:
+        return []
+
+    cand_map = scores_map_for_retriever(per_query_df, candidate_name)
+    base_map = scores_map_for_retriever(per_query_df, baseline_name)
+    rows: list[dict] = []
+    for slice_group, slice_label, slice_detail, query_ids in slices:
+        if slice_group != "lexical_overlap" or not query_ids:
+            continue
+        stats = paired_bootstrap_ci(
+            [cand_map[qid] for qid in query_ids],
+            [base_map[qid] for qid in query_ids],
+            bootstrap_samples=bootstrap_samples,
+            random_seed=random_seed,
+        )
+        rows.append(
+            {
+                "dataset_name": dataset_name,
+                "slice_group": slice_group,
+                "slice_label": slice_label,
+                "slice_detail": slice_detail,
+                "num_queries": len(query_ids),
+                "retriever_name": candidate_name,
+                "baseline_name": baseline_name,
+                "baseline_mean": stats["baseline_mean"],
+                "retriever_mean": stats["candidate_mean"],
+                "mean_diff": stats["mean_diff"],
+                "ci_low": stats["ci_low"],
+                "ci_high": stats["ci_high"],
+                "interval_excludes_zero": stats["interval_excludes_zero"],
+            }
+        )
+    return rows
+
+
 def analyze_dataset_slices(
     dataset_name: str,
     tables_dir: Path,
@@ -272,6 +330,38 @@ def analyze_dataset_slices(
     return out_path
 
 
+def write_summary_slice_tables(
+    dataset_names: list[str],
+    tables_dir: Path,
+    data_dir: Path,
+    bootstrap_samples: int,
+    random_seed: int,
+) -> None:
+    stat_rows: list[dict] = []
+    comp_rows: list[dict] = []
+    for dataset_name in dataset_names:
+        per_query_path = tables_dir / f"{dataset_name}_per_query.csv"
+        if not per_query_path.exists():
+            continue
+        per_query_df = pd.read_csv(per_query_path, dtype={"query_id": str})
+        corpus, queries, qrels = load_beir_dataset(dataset_name, split="test", data_dir=data_dir)
+        stat_rows.append(compute_dataset_query_stats(dataset_name, corpus, queries, qrels))
+        slices = build_dataset_slices(corpus, queries, qrels)
+        comp_rows.extend(
+            compute_lexical_slice_comparisons(
+                dataset_name,
+                per_query_df,
+                slices,
+                bootstrap_samples=bootstrap_samples,
+                random_seed=random_seed,
+            )
+        )
+    if stat_rows:
+        pd.DataFrame(stat_rows).to_csv(tables_dir / "dataset_query_stats.csv", index=False)
+    if comp_rows:
+        pd.DataFrame(comp_rows).to_csv(tables_dir / "lexical_slice_vs_dense.csv", index=False)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compute per-slice nDCG@10 breakdown.")
     parser.add_argument("--dataset_name", nargs="*", default=None)
@@ -281,6 +371,8 @@ def main() -> None:
     config = yaml.safe_load(Path(args.config_path).read_text(encoding="utf-8"))
     tables_dir = Path(config.get("results_dir", "results")) / "tables"
     data_dir = Path("data")
+    bootstrap_samples = int(config.get("bootstrap_samples", 1000))
+    random_seed = int(config.get("random_seed", 42))
 
     if args.dataset_name:
         dataset_names = args.dataset_name
@@ -293,6 +385,7 @@ def main() -> None:
 
     for dataset_name in dataset_names:
         analyze_dataset_slices(dataset_name, tables_dir, data_dir=data_dir)
+    write_summary_slice_tables(dataset_names, tables_dir, data_dir, bootstrap_samples, random_seed)
 
 
 if __name__ == "__main__":

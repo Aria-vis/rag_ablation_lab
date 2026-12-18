@@ -116,3 +116,50 @@ def test_get_or_build_raptor_tree_does_not_write_partial_cache_on_quota_error(
         raptor_tree.get_or_build_raptor_tree(corpus, config)
 
     assert list((tmp_path / "raptor").glob("*.json")) == []
+
+
+def test_raptor_tree_records_fallbacks_and_invalidates_on_llm_model_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    corpus = {f"d{idx}": f"Body {idx}" for idx in range(6)}
+    config = {
+        "dataset_name": "meta_test",
+        "embedding_model_name": "fake-embedder",
+        "llm_model_name": "model-a",
+        "cache_dir": str(tmp_path),
+        "cluster_size": 3,
+        "max_raptor_levels": 1,
+        "raptor_min_nodes": 2,
+        "random_seed": 42,
+    }
+    monkeypatch.setattr(
+        raptor_tree,
+        "get_or_build_embeddings",
+        lambda ids, texts, cfg: np.eye(len(ids), dtype="float32"),
+    )
+    monkeypatch.setattr(
+        raptor_tree,
+        "encode_texts",
+        lambda texts, model_name, batch_size=32, show_progress=False: np.eye(
+            len(texts), dtype="float32"
+        ),
+    )
+
+    calls = 0
+
+    def fake_generate(prompt: str, cfg: dict) -> str | None:
+        nonlocal calls
+        calls += 1
+        return None if calls == 1 else f"Summary from {cfg['llm_model_name']}"
+
+    monkeypatch.setattr(raptor_tree, "generate_text", fake_generate)
+
+    tree = raptor_tree.get_or_build_raptor_tree(corpus, config)
+    assert tree["fallback_count"] == 1
+    assert tree["fallback_node_ids"] == ["raptor_l1_c0"]
+    assert tree["nodes"]["raptor_l1_c0"]["is_fallback"] is True
+    assert tree["nodes"]["raptor_l1_c1"]["is_fallback"] is False
+
+    rebuilt = raptor_tree.get_or_build_raptor_tree(corpus, {**config, "llm_model_name": "model-b"})
+    assert rebuilt["llm_model_name"] == "model-b"
+    assert rebuilt["fallback_count"] == 0

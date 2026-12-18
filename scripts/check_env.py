@@ -2,13 +2,14 @@ import importlib
 import importlib.metadata
 import platform
 import shutil
+from pathlib import Path
 
 import faiss
 import numpy as np
+import yaml
 from rank_bm25 import BM25Okapi
 from sentence_transformers import SentenceTransformer
 
-EMBEDDING_MODEL_NAME = "BAAI/bge-small-en-v1.5"
 PACKAGE_NAMES = [
     "numpy",
     "pandas",
@@ -49,14 +50,20 @@ def print_versions() -> None:
     print(f"ruff_path: {shutil.which('ruff')}")
 
 
+def load_env_check_config(config_path: Path = Path("configs/default.yaml")) -> tuple[str, str]:
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    return str(config["embedding_model_name"]), str(config.get("query_prefix", ""))
+
+
 def run_smoke_checks() -> None:
     imported = [importlib.import_module(name) for name in REQUIRED_MODULES]
     print(f"imported_required_modules: {len(imported)}")
 
-    model = SentenceTransformer(EMBEDDING_MODEL_NAME)
+    embedding_model_name, query_prefix = load_env_check_config()
+    model = SentenceTransformer(embedding_model_name)
     print(f"embedding_device: {model.device}")
     query_vector = model.encode(
-        ["Represent this sentence for searching relevant passages: What causes muscle soreness?"],
+        [f"{query_prefix}What causes muscle soreness?"],
         normalize_embeddings=True,
     )
     query_vector = np.ascontiguousarray(query_vector, dtype="float32")

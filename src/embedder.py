@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -55,6 +56,16 @@ def build_cache_stem(
     return f"{safe_model}__{safe_dataset}__n{corpus_size}"
 
 
+def compute_corpus_content_hash(doc_ids: list[str], texts: list[str]) -> str:
+    hasher = hashlib.sha256()
+    for doc_id, text in zip(doc_ids, texts):
+        hasher.update(doc_id.encode("utf-8"))
+        hasher.update(b"\x00")
+        hasher.update(text.encode("utf-8"))
+        hasher.update(b"\x00")
+    return hasher.hexdigest()
+
+
 def get_or_build_embeddings(
     doc_ids: list[str],
     texts: list[str],
@@ -71,14 +82,21 @@ def get_or_build_embeddings(
     stem = build_cache_stem(model_name, dataset_name, len(doc_ids), cache_tag=cache_tag)
     vec_path = cache_dir / f"{stem}.npy"
     ids_path = cache_dir / f"{stem}_doc_ids.json"
+    meta_path = cache_dir / f"{stem}_meta.json"
+    content_hash = compute_corpus_content_hash(doc_ids, texts)
 
     if vec_path.exists() and ids_path.exists():
         cached_ids = json.loads(ids_path.read_text(encoding="utf-8"))
-        if cached_ids == doc_ids:
+        meta_matches = (
+            not meta_path.exists()
+            or json.loads(meta_path.read_text(encoding="utf-8")).get("content_hash") == content_hash
+        )
+        if cached_ids == doc_ids and meta_matches:
             embeddings = np.load(vec_path, allow_pickle=False)
             return np.ascontiguousarray(embeddings, dtype="float32")
 
     embeddings = encode_texts(texts, model_name, batch_size=batch_size, show_progress=True)
     np.save(vec_path, embeddings, allow_pickle=False)
     ids_path.write_text(json.dumps(doc_ids), encoding="utf-8")
+    meta_path.write_text(json.dumps({"content_hash": content_hash}), encoding="utf-8")
     return embeddings

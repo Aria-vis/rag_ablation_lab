@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -68,20 +69,48 @@ def clean_summary_text(raw_text: str) -> str:
     return re.sub(r"^summary\s*:\s*", "", cleaned, flags=re.IGNORECASE).strip()
 
 
-def summarize_cluster(texts: list[str], config: dict) -> str:
-    """Summarize one cluster with the RAPTOR prompt or return a truncated fallback."""
+def compute_raptor_prompt_hash() -> str:
+    return hashlib.sha256(RAPTOR_CLUSTER_SUMMARY_PROMPT.encode("utf-8")).hexdigest()[:12]
+
+
+def build_raptor_config_meta(config: dict) -> dict:
+    return {
+        "llm_model_name": str(config.get("llm_model_name", "")),
+        "raptor_prompt_hash": compute_raptor_prompt_hash(),
+        "raptor_min_nodes": int(config.get("raptor_min_nodes", 4)),
+        "raptor_max_cluster_chars": int(config.get("raptor_max_cluster_chars", 8000)),
+    }
+
+
+def raptor_cache_matches_config(cached: dict, doc_ids: list[str], meta: dict) -> bool:
+    if cached.get("leaf_ids") != doc_ids or not isinstance(cached.get("nodes"), dict):
+        return False
+    for key, expected in meta.items():
+        if key in cached and cached[key] != expected:
+            return False
+    return True
+
+
+def summarize_cluster_with_status(texts: list[str], config: dict) -> tuple[str, bool]:
+    """Summarize one cluster with the RAPTOR prompt and return (text, is_fallback)."""
     max_chars = int(config.get("raptor_max_cluster_chars", 8000))
     joined_texts = truncate_cluster_texts(texts, max_chars=max_chars)
     prompt = RAPTOR_CLUSTER_SUMMARY_PROMPT.format(joined_texts=joined_texts)
     raw_text = generate_text(prompt, config)
     if raw_text is None:
-        return truncate_cluster_texts(texts, max_chars=800)
+        return truncate_cluster_texts(texts, max_chars=800), True
 
     cleaned = clean_summary_text(raw_text)
     if not cleaned:
         record_llm_fallback()
-        return truncate_cluster_texts(texts, max_chars=800)
-    return cleaned
+        return truncate_cluster_texts(texts, max_chars=800), True
+    return cleaned, False
+
+
+def summarize_cluster(texts: list[str], config: dict) -> str:
+    """Summarize one cluster with the RAPTOR prompt or return a truncated fallback."""
+    summary_text, unused_flag = summarize_cluster_with_status(texts, config)
+    return summary_text
 
 
 def build_raptor_cache_path(config: dict, dataset_name: str, leaf_count: int) -> Path:
@@ -120,13 +149,14 @@ def build_raptor_level(
     for cluster_idx, member_indices in enumerate(tqdm(groups, desc=label, leave=False)):
         child_ids = [current_ids[idx] for idx in member_indices]
         child_texts = [nodes[node_id]["text"] for node_id in child_ids]
-        summary_text = summarize_cluster(child_texts, config)
+        summary_text, is_fallback = summarize_cluster_with_status(child_texts, config)
         node_id = f"raptor_l{level}_c{cluster_idx}"
         nodes[node_id] = {
             "node_id": node_id,
             "level": level,
             "text": summary_text,
             "child_ids": child_ids,
+            "is_fallback": is_fallback,
         }
         next_ids.append(node_id)
         summary_texts.append(summary_text)
@@ -142,10 +172,11 @@ def get_or_build_raptor_tree(
     dataset_name = str(config.get("dataset_name", "unknown"))
     doc_ids = list(corpus.keys())
     cache_path = build_raptor_cache_path(config, dataset_name, len(doc_ids))
+    meta = build_raptor_config_meta(config)
 
     if cache_path.exists():
         cached = json.loads(cache_path.read_text(encoding="utf-8"))
-        if cached.get("leaf_ids") == doc_ids and isinstance(cached.get("nodes"), dict):
+        if raptor_cache_matches_config(cached, doc_ids, meta):
             return cached
 
     if not build_missing:
@@ -170,13 +201,19 @@ def get_or_build_raptor_tree(
             current_ids, current_vectors, nodes, level, config, dataset_name
         )
 
+    fallback_node_ids = sorted(
+        node_id for node_id, node in nodes.items() if node.get("is_fallback")
+    )
     payload = {
         "dataset_name": dataset_name,
         "embedding_model_name": str(config["embedding_model_name"]),
+        **meta,
         "clustering_method": "kmeans",
         "cluster_size": cluster_size,
         "max_raptor_levels": max_levels,
         "random_seed": int(config.get("random_seed", 42)),
+        "fallback_count": len(fallback_node_ids),
+        "fallback_node_ids": fallback_node_ids,
         "leaf_ids": doc_ids,
         "nodes": nodes,
     }

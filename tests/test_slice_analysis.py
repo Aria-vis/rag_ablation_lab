@@ -7,8 +7,12 @@ import pytest
 from scripts.slice_analysis import (
     analyze_dataset_slices,
     assign_tercile_slices,
+    build_dataset_slices,
     compute_best_lexical_overlap,
+    compute_dataset_query_stats,
+    compute_lexical_slice_comparisons,
 )
+from src.data_loader import load_beir_dataset
 
 
 def write_jsonl(path: Path, records: list[dict]) -> None:
@@ -122,3 +126,16 @@ def test_analyze_dataset_slices_writes_expected_table(tmp_path: Path) -> None:
     ]
     assert bm25_multi_rel["num_queries"].iloc[0] == 1
     assert bm25_multi_rel["ndcg_at_10"].iloc[0] == pytest.approx(0.4)
+
+
+def test_dataset_stats_and_lexical_slice_comparisons(tmp_path: Path) -> None:
+    data_dir, tables_dir = build_toy_slice_fixture(tmp_path)
+    corpus, queries, qrels = load_beir_dataset("toy", split="test", data_dir=data_dir)
+    stats = compute_dataset_query_stats("toy", corpus, queries, qrels)
+    assert stats["median_query_tokens"] == pytest.approx(3.5)
+
+    per_query_df = pd.read_csv(tables_dir / "toy_per_query.csv", dtype={"query_id": str})
+    slices = build_dataset_slices(corpus, queries, qrels)
+    rows = compute_lexical_slice_comparisons("toy", per_query_df, slices, bootstrap_samples=100)
+    assert len(rows) == 3
+    assert {row["slice_label"] for row in rows} == {"low", "medium", "high"}

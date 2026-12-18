@@ -1,0 +1,4 @@
+dataset_name,num_docs,num_queries,median_query_tokens,mean_query_tokens
+scifact,5183,300,12.0,13.066666666666666
+nfcorpus,3633,323,2.0,3.3529411764705883
+hotpot_subset,2987,300,15.0,16.36

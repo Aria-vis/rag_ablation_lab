@@ -1,8 +1,10 @@
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
+from src import embedder
 from src.llm_client import record_llm_fallback, reset_call_stats
 from src.retrievers import bm25, hybrid, hyde, reranker
 
@@ -120,3 +122,26 @@ def test_hyde_embeds_passage_without_prefix_and_falls_back_to_query(
     monkeypatch.setattr(hyde, "generate_hypothetical_passage", failing_passage)
     assert retrieve("orig q", top_k=1) == [("d2", 0.5)]
     assert calls == [("passage", "synthetic passage"), ("query", "orig q")]
+
+
+def test_get_or_build_embeddings_invalidates_when_text_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    encode_calls = 0
+
+    def fake_encode(
+        texts: list[str], model_name: str, batch_size: int = 32, show_progress: bool = False
+    ):
+        nonlocal encode_calls
+        encode_calls += 1
+        return np.full((len(texts), 2), float(encode_calls), dtype="float32")
+
+    monkeypatch.setattr(embedder, "encode_texts", fake_encode)
+    cfg = {"embedding_model_name": "m", "dataset_name": "toy", "cache_dir": str(tmp_path)}
+
+    first = embedder.get_or_build_embeddings(["d1"], ["alpha"], cfg)
+    second = embedder.get_or_build_embeddings(["d1"], ["alpha"], cfg)
+    third = embedder.get_or_build_embeddings(["d1"], ["beta"], cfg)
+    assert encode_calls == 2
+    assert first[0, 0] == second[0, 0] == 1.0
+    assert third[0, 0] == 2.0

@@ -11,24 +11,13 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.retriever_registry import RETRIEVER_BUILDERS
+
 DATASET_TITLES = {
     "scifact": "SciFact (300 claims)",
     "nfcorpus": "NFCorpus (323 medical queries)",
     "hotpot_subset": "HotpotQA Subset (300 multi-hop)",
 }
-RETRIEVER_ORDER = (
-    "dense",
-    "bm25",
-    "hybrid_rrf",
-    "dense_rerank",
-    "hybrid_rerank",
-    "multi_query",
-    "rag_fusion",
-    "hyde",
-    "step_back",
-    "decomposition",
-    "raptor",
-)
 MAIN_SLICE_RETRIEVERS = (
     "dense",
     "bm25",
@@ -67,10 +56,11 @@ RETRIEVER_MARKERS = {
 
 
 def order_retrievers(names: list[str]) -> list[str]:
+    order = list(RETRIEVER_BUILDERS.keys())
     return sorted(
         names,
         key=lambda name: (
-            RETRIEVER_ORDER.index(name) if name in RETRIEVER_ORDER else len(RETRIEVER_ORDER),
+            order.index(name) if name in order else len(order),
             name,
         ),
     )
